@@ -70,9 +70,20 @@ export default () => {
     }
     global.app_event.on('searchSonglistForText', handleSearchSonglistForText)
 
+    // 语音点歌 / 外部触发的关键词变更：搜索页已经挂载时也要立刻换词重新搜索。
+    // 只在 mount 时读一次 searchState.searchText 是不够的——第二次点歌时页面已经在了，
+    // 不会重新挂载，界面就会一直停在上一次的关键词上。
+    const handleSearchTextUpdated = (text: string) => {
+      if (!text) return
+      headerBarRef.current?.setText(text)
+      listRef.current?.loadList(text, searchInfo.current.source, searchInfo.current.searchType)
+    }
+    global.state_event.on('searchTextUpdated', handleSearchTextUpdated)
+
     return () => {
       global.app_event.off('searchTypeChanged', handleTypeChange)
       global.app_event.off('searchSonglistForText', handleSearchSonglistForText)
+      global.state_event.off('searchTextUpdated', handleSearchTextUpdated)
     }
   }, [])
 

@@ -1,8 +1,7 @@
 // import { useEffect, useState } from 'react'
-import { View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { useTheme } from '@/store/theme/hook'
 import ImageBackground from '@/components/common/ImageBackground'
-import { useWindowSize } from '@/utils/hooks'
 import { useMemo } from 'react'
 import { scaleSizeAbsHR } from '@/utils/pixelRatio'
 import { defaultHeaders } from './common/Image'
@@ -17,7 +16,6 @@ const BLUR_RADIUS = Math.max(scaleSizeAbsHR(18), 10)
 
 export default ({ children }: Props) => {
   const theme = useTheme()
-  const windowSize = useWindowSize()
   const pic = useBgPic()
   // const [wh, setWH] = useState<{ width: number | string, height: number | string }>({ width: '100%', height: Dimensions.get('screen').height })
 
@@ -42,7 +40,7 @@ export default ({ children }: Props) => {
   const themeComponent = useMemo(() => (
     <View style={{ flex: 1, overflow: 'hidden' }}>
       <ImageBackground
-        style={{ position: 'absolute', left: 0, top: 0, height: windowSize.height, width: windowSize.width, backgroundColor: theme['c-content-background'] }}
+        style={[StyleSheet.absoluteFill, { backgroundColor: theme['c-content-background'] }]}
         source={theme['bg-image']}
         resizeMode="cover"
       >
@@ -51,12 +49,12 @@ export default ({ children }: Props) => {
         {children}
       </View>
     </View>
-  ), [children, theme, windowSize.height, windowSize.width])
+  ), [children, theme])
   const picComponent = useMemo(() => {
     return (
       <View style={{ flex: 1, overflow: 'hidden' }}>
         <ImageBackground
-          style={{ position: 'absolute', left: 0, top: 0, height: windowSize.height, width: windowSize.width, backgroundColor: theme['c-content-background'] }}
+          style={[StyleSheet.absoluteFill, { backgroundColor: theme['c-content-background'] }]}
           source={{ uri: pic!, headers: defaultHeaders }}
           resizeMode="cover"
           blurRadius={BLUR_RADIUS}
@@ -68,7 +66,7 @@ export default ({ children }: Props) => {
         </View>
       </View>
     )
-  }, [children, pic, theme, windowSize.height, windowSize.width])
+  }, [children, pic, theme])
 
   return (
     <>
