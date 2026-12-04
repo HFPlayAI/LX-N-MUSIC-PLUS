@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { View, StyleSheet } from 'react-native'
 
-import { useHomeDetailStack } from '@/store/common/hook'
+import { useHomeDetailStack, useBgPic } from '@/store/common/hook'
 import { usePlayerMusicInfo } from '@/store/player/hook'
 import { useTheme } from '@/store/theme/hook'
 import commonAction from '@/store/common/action'
@@ -47,6 +47,9 @@ export default ({ host, onBack }: {
 }) => {
   const stack = useHomeDetailStack(host)
   const theme = useTheme()
+  // 动态背景开启时详情层要透明，否则会把封面背景整块盖成纯黑/纯白
+  const bgPic = useBgPic()
+  const detailBg = bgPic ? 'transparent' : theme['c-main-background']
 
   const handleBack = useCallback(() => {
     if (onBack) onBack()
@@ -66,19 +69,19 @@ export default ({ host, onBack }: {
   switch (top.type) {
     case 'songlist':
       return (
-        <View style={{ ...styles.container, backgroundColor: theme['c-main-background'] }} key={top.id}>
+        <View style={{ ...styles.container, backgroundColor: detailBg }} key={top.id}>
           <SonglistEntry info={top.info} host={host} onBack={handleBack} />
         </View>
       )
     case 'artist':
       return (
-        <View style={{ ...styles.container, backgroundColor: theme['c-main-background'] }} key={top.id}>
+        <View style={{ ...styles.container, backgroundColor: detailBg }} key={top.id}>
           <ArtistDetail info={top.info} embed host={host} onBack={handleBack} />
         </View>
       )
     case 'album':
       return (
-        <View style={{ ...styles.container, backgroundColor: theme['c-main-background'] }} key={top.id}>
+        <View style={{ ...styles.container, backgroundColor: detailBg }} key={top.id}>
           <AlbumDetail info={top.info} embed host={host} onBack={handleBack} />
         </View>
       )

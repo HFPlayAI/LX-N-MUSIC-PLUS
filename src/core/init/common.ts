@@ -1,8 +1,8 @@
 // import musicSdk from '@/utils/musicSdk'
 // import commonActions from '@/store/common/action'
 import playerState from '@/store/player/state'
-import { prefetch } from '@/components/common/ImageBackground'
 import { setBgPic } from '@/core/common'
+import settingState from '@/store/setting/state'
 
 // const handleUpdateSourceNmaes = () => {
 //   const prefix = settingState.setting['common.sourceNameType'] == 'real' ? 'source_' : 'source_alias_'
@@ -31,39 +31,38 @@ export default async(setting: LX.AppSetting) => {
   //   handleConfigUpdate(keys, setting)
   // }
 
-  let pic = playerState.musicInfo.pic
   let isDynamicBg = setting['theme.dynamicBg']
-  const handleUpdatePic = (pic: string) => {
-    if (!pic) return
-    const picUrl = formatUri(pic)
-    void prefetch(picUrl).then(() => {
-      if (pic != playerState.musicInfo.pic || !isDynamicBg) return
-      setBgPic(picUrl)
-    })
+
+  // 直接读当前歌曲封面，不缓存闭包变量。
+  // 之前缓存的 pic 和 playerState.musicInfo.pic 会因切主题 / 重新取封面而不一致，
+  // 导致「关掉开关再打开」时 handleUpdatePic 因为对不上而直接 return，背景再也回不来。
+  const applyBgPic = () => {
+    const currentPic = playerState.musicInfo.pic
+    // 封面为空时「保持现状」而不是主动清空。
+    // 切主题会让封面重新取一次，期间 pic 会瞬时为 null；
+    // 如果这时 setBgPic(null)，而之后没有再触发 playerMusicInfoChanged，
+    // 背景就永久消失了（表现为「切几个主题后动态背景失效」）。
+    if (!currentPic || currentPic == playerState.loadErrorPicUrl) return
+    const picUrl = formatUri(currentPic)
+    console.log('[dynamicBg] setBgPic:', picUrl)
+    setBgPic(picUrl)
   }
+
   const handlePicUpdate = () => {
-    if (playerState.musicInfo.pic && playerState.musicInfo.pic != playerState.loadErrorPicUrl) {
-      // if (playerState.musicInfo.pic != playerState.loadErrorPicUrl) {
-      pic = playerState.musicInfo.pic
-      if (!isDynamicBg) return
-      handleUpdatePic(pic)
-      // .catch(() => {
-      //   if (pic != playerState.musicInfo.pic) return
-      //   setBgPic(null)
-      // })
-    }
-    // } else {
-    //   if (!isDynamicBg) return
-    //   setPic(null)
-    // }
+    // 直接读实时设置，不用闭包里的 isDynamicBg：
+    // init 传入的 setting 快照在配置尚未加载完时可能不含该项。
+    if (!settingState.setting['theme.dynamicBg']) return
+    applyBgPic()
   }
+
   const handleConfigUpdate = (keys: Array<keyof LX.AppSetting>, setting: Partial<LX.AppSetting>) => {
     if (!keys.includes('theme.dynamicBg')) return
     isDynamicBg = setting['theme.dynamicBg']!
-    if (isDynamicBg) {
-      if (pic) handleUpdatePic(pic)
-    } else setBgPic(null)
+    console.log('[dynamicBg] configUpdated:', isDynamicBg)
+    if (isDynamicBg) applyBgPic()
+    else setBgPic(null)
   }
+
   handlePicUpdate()
   global.state_event.on('playerMusicInfoChanged', handlePicUpdate)
   global.state_event.on('configUpdated', handleConfigUpdate)

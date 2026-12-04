@@ -417,6 +417,9 @@ declare global {
       /**
        * 文件命名方式
        */
+      'download.savePath': string
+      'download.maxConcurrent': number
+      'player.cacheLocation': 'internal' | 'external'
       'download.fileName': '歌名 - 歌手' | '歌手 - 歌名' | '歌名'
 
       /**

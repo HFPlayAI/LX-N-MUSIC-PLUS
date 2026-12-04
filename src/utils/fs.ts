@@ -13,7 +13,10 @@ export type {
   FileType,
 } from 'react-native-file-system'
 
-// export const externalDirectoryPath = RNFS.ExternalDirectoryPath
+export const externalDirectoryPath = RNFS.ExternalDirectoryPath
+// 从 ExternalDirectoryPath（/storage/emulated/0/Android/data/<包名>/files）反推包名，
+// 这样 wy / byd-iot 两个变体都能拿到自己的路径，不用硬编码
+export const appPackageName = /\/Android\/data\/([^/]+)\/files/.exec(RNFS.ExternalDirectoryPath)?.[1] ?? ''
 
 export const extname = (name: string) => name.lastIndexOf('.') > 0 ? name.substring(name.lastIndexOf('.') + 1) : ''
 
@@ -43,6 +46,7 @@ export const hash = async(path: string, algorithm: HashAlgorithm) => FileSystem.
 export const readFile = async(path: string, encoding?: Encoding) => FileSystem.readFile(path, encoding)
 
 
+export const cp = async(fromPath: string, toPath: string) => FileSystem.cp(fromPath, toPath)
 // export const copyFile = async(fromPath: string, toPath: string) => FileSystem.cp(fromPath, toPath)
 
 export const moveFile = async(fromPath: string, toPath: string) => FileSystem.mv(fromPath, toPath)

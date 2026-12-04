@@ -27,6 +27,7 @@ export interface ListMenuProps {
   onRemoveCache: (selectInfo: SelectInfo) => void
   onDislikeMusic: (selectInfo: SelectInfo) => void
   onRemove: (selectInfo: SelectInfo) => void
+  onDownload?: (selectInfo: SelectInfo) => void
 }
 export interface ListMenuType {
   show: (selectInfo: SelectInfo, position: Position) => void
@@ -70,7 +71,7 @@ export default forwardRef<ListMenuType, ListMenuProps>((props, ref) => {
     const isLocal = musicInfo.source == 'local'
     const menu = [
       { action: 'playLater', label: t('play_later') },
-      // { action: 'download', label: '下载' },
+      ...(!isLocal && props.onDownload ? [{ action: 'download', label: '下载' }] : []),
       { action: 'add', label: t('add_to') },
       { action: 'move', label: t('move_to') },
       // 四个在线平台都支持歌手/专辑详情（无 ID 时详情页反查 singer mid 或按名称搜索降级）；本地歌曲不支持
@@ -107,6 +108,9 @@ export default forwardRef<ListMenuType, ListMenuProps>((props, ref) => {
   const handleMenuPress = ({ action }: typeof menus[number]) => {
     const selectInfo = selectInfoRef.current
     switch (action) {
+      case 'download':
+        props.onDownload?.(selectInfo)
+        break
       case 'playLater':
         props.onPlayLater(selectInfo)
 

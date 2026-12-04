@@ -9,6 +9,7 @@ import MultipleModeBar, { type MultipleModeBarType, type SelectMode } from './Mu
 import { clearMusicUrl, handleDislikeMusic, handleLikeMusic, handlePlay, handlePlayLater, handleShowAlbumDetail, handleShowArtistDetail, handlePlayMv, handleShowMusicSourceDetail } from './listAction'
 import { createStyle } from '@/utils/tools'
 import SimilarSongsModal, { type SimilarSongsModalType } from '@/components/SimilarSongsModal'
+import { addTasks } from '@/core/download'
 import commonState from '@/store/common/state'
 import { type DetailHostType } from '@/store/common/state'
 import { COMPONENT_IDS } from '@/config/constant'
@@ -133,6 +134,7 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
         onAlbumDetail={info => { handleShowAlbumDetail(getTopComponentId(), info.musicInfo) }}
         onSimilarSongs={info => { similarSongsModalRef.current?.show(info.musicInfo) }}
         onPlayMv={info => { handlePlayMv(info.musicInfo) }}
+        onDownload={info => { void addTasks(info.selectedList.length ? info.selectedList : [info.musicInfo]) }}
         onMusicSourceDetail={info => { void handleShowMusicSourceDetail(info.musicInfo) }}
         onRemoveCache={info => { void clearMusicUrl(info.musicInfo) }}
         onDislikeMusic={info => { void handleDislikeMusic(info.musicInfo) }}

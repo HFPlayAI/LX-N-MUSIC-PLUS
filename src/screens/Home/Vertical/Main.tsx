@@ -5,6 +5,7 @@ import SongList from '../Views/SongList'
 import Mylist from '../Views/Mylist'
 import Leaderboard from '../Views/Leaderboard'
 import Setting from '../Views/Setting'
+import Download from '../Views/Download'
 import MyNetease from '@/screens/MyNetease'
 import commonState, { type InitState as CommonState, type DetailHostType } from '@/store/common/state'
 import { createStyle } from '@/utils/tools'
@@ -221,6 +222,7 @@ const viewMap = {
   nav_love: 3,
   nav_my_netease: 4,
   nav_setting: 5,
+  nav_download: 6,
 }
 const indexMap = [
   'nav_search',
@@ -229,6 +231,7 @@ const indexMap = [
   'nav_love',
   'nav_my_netease',
   'nav_setting',
+  'nav_download',
 ] as const
 
 const Main = () => {
@@ -352,6 +355,9 @@ const Main = () => {
       </View>
       <View collapsable={false} key="nav_setting" style={styles.pageStyle}>
         <SettingPage />
+      </View>
+      <View collapsable={false} key="nav_download" style={styles.pageStyle}>
+        <Download />
       </View>
       {/* <View collapsable={false} key="nav_search" style={styles.pageStyle}>
         <Search />

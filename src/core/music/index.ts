@@ -2,6 +2,8 @@
 //   const filePath = path.join(appSetting['download.savePath'], targetSong.metadata.fileName)
 //   // console.log(filePath)
 
+import { getFilePath as getDownloadedFilePath } from '@/core/download'
+import { existsFile } from '@/utils/fs'
 import {
   getMusicUrl as getOnlineMusicUrl,
   getPicUrl as getOnlinePicUrl,
@@ -36,6 +38,13 @@ export const getMusicUrl = async({
   } else if (musicInfo.source == 'local') {
     return getLocalMusicUrl({ musicInfo, isRefresh, onToggleSource, allowToggleSource })
   } else {
+    // 已下载的歌曲优先播放本地文件，省流量、也不依赖音源可用性
+    const downloadedPath = getDownloadedFilePath(musicInfo)
+    if (downloadedPath) {
+      try {
+        if (await existsFile(downloadedPath)) return downloadedPath
+      } catch {}
+    }
     return getOnlineMusicUrl({ musicInfo, isRefresh, quality, onToggleSource, allowToggleSource })
   }
 }

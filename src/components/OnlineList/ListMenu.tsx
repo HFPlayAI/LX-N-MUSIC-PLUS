@@ -29,6 +29,7 @@ export interface ListMenuProps {
   onAlbumDetail?: (selectInfo: SelectInfo) => void
   onSimilarSongs?: (selectInfo: SelectInfo) => void
   onPlayMv?: (selectInfo: SelectInfo) => void
+  onDownload?: (selectInfo: SelectInfo) => void
   onMove?: (selectInfo: SelectInfo) => void
   onRemove?: (selectInfo: SelectInfo) => void
   isCreator?: boolean
@@ -65,6 +66,7 @@ export default forwardRef<ListMenuType, ListMenuProps>((props: ListMenuProps, re
     const menu = [
       { action: 'playLater', label: t('play_later') },
       { action: 'add', label: t('add_to') },
+      ...(musicInfo.source != 'local' && props.onDownload ? [{ action: 'download', label: '下载' }] : []),
       ...(props.isCreator ? [{ action: 'move', label: t('move_to') }] : []),
       // 网易云源增强菜单（参考C项目）
       ...(musicInfo.source == 'wy' && props.onLike ? [{ action: 'like', label: '网易云红心' }] : []),
@@ -96,6 +98,9 @@ export default forwardRef<ListMenuType, ListMenuProps>((props: ListMenuProps, re
     switch (action) {
       case 'play':
         props.onPlay(selectInfo)
+        break
+      case 'download':
+        props.onDownload?.(selectInfo)
         break
       case 'like':
         props.onLike?.(selectInfo)

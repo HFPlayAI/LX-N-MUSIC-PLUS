@@ -8,6 +8,7 @@ import Text from '@/components/common/Text'
 import { Icon } from '@/components/common/Icon'
 import { createStyle, toast } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
+import { useBgPic } from '@/store/common/hook'
 import { setComponentId } from '@/core/common'
 import { COMPONENT_IDS } from '@/config/constant'
 import { type DetailHostType } from '@/store/common/state'
@@ -31,6 +32,8 @@ const POSTER_HEIGHT = Math.round(16 * 1.4 + 3 + 15 * 3)
 
 export default ({ componentId, info, embed = false, onBack, host }: { componentId?: string, info: ArtistDetailParams, embed?: boolean, onBack?: () => void, host?: DetailHostType }) => {
   const theme = useTheme()
+  // 动态背景开启时头部要透明，否则会盖出一条实色带
+  const bgPic = useBgPic()
   const isHorizontal = useHorizontalMode()
   const listRef = useRef<OnlineListType>(null)
   const songsRef = useRef<LX.Music.MusicInfoOnline[]>([])
@@ -88,7 +91,7 @@ export default ({ componentId, info, embed = false, onBack, host }: { componentI
 
   const content = (
     <View style={styles.contentWrap}>
-      <View style={[styles.header, { backgroundColor: theme['c-content-background'], borderBottomColor: theme['c-border-background'] }]}>
+      <View style={[styles.header, { backgroundColor: bgPic ? 'transparent' : theme['c-content-background'], borderBottomColor: bgPic ? 'transparent' : theme['c-border-background'] }]}>
         {
           isHorizontal
             ? (

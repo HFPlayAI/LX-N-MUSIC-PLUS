@@ -79,6 +79,9 @@ const defaultSetting: LX.AppSetting = {
   'list.isSaveScrollLocation': true,
   'list.addMusicLocationType': 'top',
 
+  'download.savePath': '',
+  'download.maxConcurrent': 2,
+  'player.cacheLocation': 'internal',
   'download.fileName': '歌名 - 歌手',
 
   'sync.enable': false,

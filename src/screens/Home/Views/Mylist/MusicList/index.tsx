@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react'
 
 import listState from '@/store/list/state'
 import ListMenu, { type ListMenuType, type Position, type SelectInfo } from './ListMenu'
+import { addTasks } from '@/core/download'
 import { clearMusicUrl, handleDislikeMusic, handlePlayLater, handleRemove, handleShowMusicSourceDetail, handleUpdateMusicInfo, handleUpdateMusicPosition } from './listAction'
 import { handleShowArtistDetail, handleShowAlbumDetail } from '@/components/OnlineList/listAction'
 import List, { type ListType } from './List'
@@ -153,6 +154,7 @@ export default () => {
       <MusicPositionModal ref={musicPositionModalRef}
         onUpdatePosition={(info, postion) => { handleUpdateMusicPosition(postion, info.listId, info.musicInfo, info.selectedList, hancelExitSelect) }} />
       <ListMenu
+        onDownload={info => { void addTasks(info.selectedList.length ? info.selectedList : [info.musicInfo]) }}
         ref={listMenuRef}
         onPlayLater={info => { hancelExitSelect(); handlePlayLater(info.listId, info.musicInfo, info.selectedList, hancelExitSelect) }}
         onRemove={info => { hancelExitSelect(); handleRemove(info.listId, info.musicInfo, info.selectedList, hancelExitSelect) }}

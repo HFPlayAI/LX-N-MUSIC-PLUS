@@ -38,6 +38,7 @@ export const PLATFORM_LABELS: Record<MergePlatform, string> = {
   tx: 'QQ音乐',
   kw: '酷我',
   kg: '酷狗',
+  mg: '咪咕',
 }
 
 export interface MergeProgress {
@@ -310,15 +311,14 @@ export const runMergeSources = async(options: MergeOptions = {}): Promise<MergeR
       entries.push({ index: i, name: nameOf(id), script })
     }
 
-    const route: MergeRoute = {
-      wy: indexOf.get(outcomes[0].apiId) ?? 0,
-      tx: indexOf.get(outcomes[1].apiId) ?? 0,
-      kw: indexOf.get(outcomes[2].apiId) ?? 0,
-      kg: indexOf.get(outcomes[3].apiId) ?? 0,
+    // 按 MERGE_PLATFORMS 顺序填路由；新增平台时这里会因为类型缺字段直接报错，不会漏
+    const route: MergeRoute = { wy: 0, tx: 0, kw: 0, kg: 0, mg: 0 }
+    const ceilings: Record<MergePlatform, string[]> = {
+      wy: [...ceiling], tx: [...ceiling], kw: [...ceiling], kg: [...ceiling], mg: [...ceiling],
     }
-    const ceilings = {
-      wy: [...ceiling], tx: [...ceiling], kw: [...ceiling], kg: [...ceiling],
-    }
+    MERGE_PLATFORMS.forEach((platform, i) => {
+      route[platform] = indexOf.get(outcomes[i].apiId) ?? 0
+    })
     // 用本机时间，避免 toISOString() 显示成 UTC（会比北京时间少 8 小时）
     const d = new Date()
     const pad = (n: number) => String(n).padStart(2, '0')

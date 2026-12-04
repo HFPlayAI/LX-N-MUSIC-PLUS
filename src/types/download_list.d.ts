@@ -40,6 +40,8 @@ declare namespace LX {
     }>
 
     interface ListItem {
+      /** 已下载文件大小（字节），完成时写入 */
+      fileSize?: number
       id: string
       isComplate: boolean
       status: DownloadTaskStatus

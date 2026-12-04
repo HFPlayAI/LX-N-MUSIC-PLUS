@@ -32,10 +32,12 @@ const BOARD_IDS: Record<MergePlatform, string[]> = {
   tx: ['4', '26', '62', '27'],
   kw: ['93', '17', '16', '158'],
   kg: ['8888', '6666', '52144', '24971'],
+  // 咪咕：新歌榜 / 热歌榜 / 原创榜 / 内地榜
+  mg: ['27553319', '27186466', '27553408', '23189399'],
 }
 
 const PLATFORM_NAMES: Record<MergePlatform, string> = {
-  wy: '网易云', tx: 'QQ音乐', kw: '酷我', kg: '酷狗',
+  wy: '网易云', tx: 'QQ音乐', kw: '酷我', kg: '酷狗', mg: '咪咕',
 }
 
 const FALLBACK_SONGS = probeSongs as Record<MergePlatform, ProbeSong[]>

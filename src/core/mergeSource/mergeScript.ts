@@ -17,7 +17,7 @@
 // 不需要任何路由表设置项（合并脚本本身就是配置）。
 
 export const MERGED_API_NAME = '合并优质源'
-export const MERGE_PLATFORMS = ['wy', 'tx', 'kw', 'kg'] as const
+export const MERGE_PLATFORMS = ['wy', 'tx', 'kw', 'kg', 'mg'] as const
 export type MergePlatform = typeof MERGE_PLATFORMS[number]
 
 export interface MergeScriptEntry {
@@ -32,6 +32,8 @@ export interface MergeRoute {
   tx: number
   kw: number
   kg: number
+  /** 咪咕：内置 SDK 没有取播放链接的能力，只能由合并源里的第三方源解析 */
+  mg: number
 }
 
 /** 取脚本开头的注释块，供依赖 currentScriptInfo.rawScript 解析头部注解的源使用 */
@@ -56,7 +58,7 @@ export const buildMergedScript = (
   out.push(`  var ROUTE = ${JSON.stringify(route)}`)
   out.push(`  var CEILING = ${JSON.stringify(qualityCeiling)}`)
   out.push(`  var META = ${JSON.stringify(meta)}`)
-  out.push('  var PLATFORMS = [\'wy\', \'tx\', \'kw\', \'kg\']')
+  out.push(`  var PLATFORMS = ${JSON.stringify([...MERGE_PLATFORMS])}`)
   out.push('  var handlers = []')
   out.push('  var declared = []')
   out.push('  var loadErrors = []')

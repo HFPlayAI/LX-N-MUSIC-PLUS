@@ -1,5 +1,5 @@
 // import { useEffect, useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { Dimensions, View } from 'react-native'
 import { useTheme } from '@/store/theme/hook'
 import ImageBackground from '@/components/common/ImageBackground'
 import { useMemo } from 'react'
@@ -17,6 +17,10 @@ const BLUR_RADIUS = Math.max(scaleSizeAbsHR(18), 10)
 export default ({ children }: Props) => {
   const theme = useTheme()
   const pic = useBgPic()
+  // 必须给 ImageBackground 明确的宽高：它的内部 <Image> 靠 style 里的 width/height 定位，
+  // 只给 absoluteFill 会让宽高变成 undefined，图片直接不渲染（v1.9.51 的动态背景失效就是这么来的）。
+  // 用 screen 而不是 window：window 不含系统栏，底部会露一条底色。
+  const screen = Dimensions.get('screen')
   // const [wh, setWH] = useState<{ width: number | string, height: number | string }>({ width: '100%', height: Dimensions.get('screen').height })
 
   // 固定宽高度 防止弹窗键盘时大小改变导致背景被缩放
@@ -40,7 +44,7 @@ export default ({ children }: Props) => {
   const themeComponent = useMemo(() => (
     <View style={{ flex: 1, overflow: 'hidden' }}>
       <ImageBackground
-        style={[StyleSheet.absoluteFill, { backgroundColor: theme['c-content-background'] }]}
+        style={{ position: 'absolute', left: 0, top: 0, width: screen.width, height: screen.height, backgroundColor: theme['c-content-background'] }}
         source={theme['bg-image']}
         resizeMode="cover"
       >
@@ -49,12 +53,12 @@ export default ({ children }: Props) => {
         {children}
       </View>
     </View>
-  ), [children, theme])
+  ), [children, theme, screen.width, screen.height])
   const picComponent = useMemo(() => {
     return (
       <View style={{ flex: 1, overflow: 'hidden' }}>
         <ImageBackground
-          style={[StyleSheet.absoluteFill, { backgroundColor: theme['c-content-background'] }]}
+          style={{ position: 'absolute', left: 0, top: 0, width: screen.width, height: screen.height, backgroundColor: theme['c-content-background'] }}
           source={{ uri: pic!, headers: defaultHeaders }}
           resizeMode="cover"
           blurRadius={BLUR_RADIUS}
@@ -66,7 +70,7 @@ export default ({ children }: Props) => {
         </View>
       </View>
     )
-  }, [children, pic, theme])
+  }, [children, pic, theme, screen.width, screen.height])
 
   return (
     <>

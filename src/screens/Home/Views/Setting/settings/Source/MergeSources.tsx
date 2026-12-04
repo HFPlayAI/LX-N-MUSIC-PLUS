@@ -11,7 +11,7 @@ import { usePlayMusicInfo } from '@/store/player/hook'
 import { getPlayQuality } from '@/core/music/utils'
 import {
   runMergeSources, loadMergeResult, restoreBeforeMerge, MergeCancelledError,
-  PLATFORM_LABELS, MERGED_API_NAME, SPEED_LIMIT_OPTIONS,
+  PLATFORM_LABELS, MERGED_API_NAME, SPEED_LIMIT_OPTIONS, MERGE_PLATFORMS,
   type MergeResult, type MergeProgress, type MergePlatform,
 } from '@/core/mergeSource/mergeSources'
 
@@ -77,7 +77,7 @@ export default memo(() => {
   const handleMerge = useCallback(async() => {
     const ok = await confirmDialog({
       title: '合并优质源',
-      message: `按「当前音源 → 列表顺序」逐个检查全部自定义源；只测还没拿下的平台，4 个平台全部达标立即停止。\n\n每平台独立从该平台内置歌单随机抽 1 首歌测试，不会拿当前播放歌曲去测其它平台。\n\n判定：在所选音质 ${quality} 取链成功且响应 < ${speedLimit}ms。高于 ${quality} 的档位不测。\n\n合并过程会临时切换音源，可能打断正在播放的歌曲。`,
+      message: `按「当前音源 → 列表顺序」逐个检查全部自定义源；只测还没拿下的平台，${MERGE_PLATFORMS.length} 个平台全部达标立即停止。\n\n每平台独立从该平台内置歌单随机抽 1 首歌测试，不会拿当前播放歌曲去测其它平台。\n\n判定：在所选音质 ${quality} 取链成功且响应 < ${speedLimit}ms。高于 ${quality} 的档位不测。\n\n合并过程会临时切换音源，可能打断正在播放的歌曲。`,
       confirmButtonText: '开始合并',
     })
     if (!ok) return
@@ -179,7 +179,7 @@ export default memo(() => {
             </View>
           ))}
           <Text size={11} color={theme['c-font-label']} style={styles.line}>
-            {result.at} · 阈值 {result.speedLimit}ms · 共检查 {result.scannedSources ?? 0}/{result.totalSources ?? 0} 个源 · {result.hitCount ?? 0}/4 个平台达标 · {result.attempts ?? 0} 次探测
+            {result.at} · 阈值 {result.speedLimit}ms · 共检查 {result.scannedSources ?? 0}/{result.totalSources ?? 0} 个源 · {result.hitCount ?? 0}/{MERGE_PLATFORMS.length} 个平台达标 · {result.attempts ?? 0} 次探测
           </Text>
           <Text size={11} color={theme['c-font-label']} style={styles.line}>
             最终内嵌 {embedded.length} 个源脚本（{embedded.join('、')}）
