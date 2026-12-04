@@ -3,6 +3,33 @@
 > 本文件只记录本分支相对上游 [lyswhut/lx-music-mobile](https://github.com/lyswhut/lx-music-mobile) v1.9.2 的改动；上游完整历史见 [`CHANGELOG.md`](./CHANGELOG.md)。
 > 括号中的数字为 Android `versionCode`，实际 arm64-v8a 版本号为 `versionCode × 1000 + 3`。
 
+## v1.9.64 ~ v1.9.65（141 ~ 142）
+- 「清除已完成」改为弹窗二选一：仅清除列表 / 清除并删除文件。此前固定传 `deleteFile=false`，只删记录不删文件，用户清完列表发现目录占用不减。
+- 选「仅清除列表」时 toast 提示文件仍在下载目录；列表为空但目录有文件时，空状态下方显示「目录里还有 X 的文件，点此清理」，点击确认后遍历目录删除并刷新占用。
+
+## v1.9.62 ~ v1.9.63（139 ~ 140）
+- 下载页表格化：表头 `# / 歌曲名 / 时长 / 大小`，行内补 `musicInfo.interval` 与 `fileSize`；头部按钮顺序改为 `▶ 播放全部 → 全部开始 → 清除已完成`。
+- 新增「播放全部」：取所有已完成任务批量 `addListMusics` 后从第一首开播。
+- **修复「任务显示完成但文件不存在」**：复制后 `stat` 校验，不存在或 `size<=0` 抛错按失败处理。此前只看 HTTP 状态码，导致列表 3 首「已完成」而目录里只有 1 个文件、占用长期偏低。
+- `LX.Download.ListItem` 新增 `fileSize?`；`init()` 对已完成但缺 `fileSize` 的历史任务补一次 `stat`，避免老数据显示「-」。
+
+## v1.9.59 ~ v1.9.61（136 ~ 138）
+- **移植 ALXMusic 下载与缓存模块**（约 1000 行）：`core/download`（并发队列/暂停继续/失败重试/任务落盘恢复）、`core/cache`（缓存位置全局化/占用统计/分项清空）、独立下载页、下载设置（SAF 目录、文件名模板、并发数）、缓存设置（真实路径、占用大小）。
+- 播放链路接入「已下载优先本地文件」：`getMusicUrl` 在在线解析前先查 `getDownloadedFilePath`。
+- **内置音源整体替换**：8 条源换为「优质」目录脚本，`BUILT_IN_USER_APIS_VERSION` v2 → v3，启动时删同名旧源并重导。
+- 缓存/下载路径去掉 ALX 包名硬编码（`cn.alx.music` / `ALXMusic` / `alx-meta`）：新增 `utils/fs` 的 `appPackageName`，从 `RNFS.ExternalDirectoryPath` 反推实际包名，wy 与车机两个变体各自正确；下载目录改为 `Download/LX Music`。
+- 下载页与下载设置新增目录占用显示（复用 `core/cache` 的递归统计）。
+- 「我的列表」补上下载菜单项：`Mylist/MusicList/ListMenu.tsx` 里该项原本是注释掉的，且与 `OnlineList/ListMenu` 是两套独立组件。
+- 设置「其他」改名「下载与缓存」，顺序调整为：下载设置 → 缓存 → 资源缓存 → 元数据缓存 → 不喜欢规则 → 日志。
+- `NAV_MENUS` 打开 `nav_download`，横竖屏 `Main` 均挂载下载页；横屏侧边栏现有 7 项，下载与设置需向下滚动可见。
+
+## v1.9.52 ~ v1.9.58（129 ~ 135）
+- **修复动态背景整体失效**：`PageContent` 曾把背景图改为 `StyleSheet.absoluteFill`，而 `ImageBackground` 从 `style` 取 `width/height` 传给内部 `Image`，拿不到尺寸就不渲染；改回显式 `Dimensions.get('screen')`。
+- **修复开关打开无效果**：`core/init/common.ts` 的 `prefetch(picUrl).then(() => setBgPic())` 没有 `catch`，封面服务对预取常返 403，promise 不 resolve 就永不执行 `setBgPic`；改为直接 `setBgPic`。
+- **修复切主题后背景消失**：封面瞬时为 `null` 时不再 `setBgPic(null)`，保持上一张。
+- **修复关开关再打开无法恢复**：去掉闭包缓存的 `pic` 与 `pic != playerState.musicInfo.pic` 严格比较，改为每次读实时值；开关状态也改读 `settingState` 而非 init 快照。
+- 歌手详情、专辑详情头部（歌手名/返回/播放全部那一行）改为跟随动态背景透明，不再出现一条实色带。
+
 ## v1.9.43（120）
 - 方向确认从「每个组件一个 150ms 定时器」收敛为 `windowSizeTools` 全局单例（`stableSize` / `stableHorizontal` / `onDirectionChanged`）。
 - `getRowInfo()` 只读稳定方向；列表列数 / 行宽 / 行高在 mount 时一次锁定，根治旋转时 `Changing numColumns on the fly is not supported`，不再靠 key 重建列表。
