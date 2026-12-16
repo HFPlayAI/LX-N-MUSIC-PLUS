@@ -13,6 +13,7 @@ import { createStyle } from '@/utils/tools'
 // import { useSettingValue } from '@/store/setting/hook'
 import { useTheme } from '@/store/theme/hook'
 import { useSettingValue } from '@/store/setting/hook'
+import { useBgPic } from '@/store/common/hook'
 
 
 export default memo(({ isHome = false, disableNavigate = false }: { isHome?: boolean, disableNavigate?: boolean }) => {
@@ -21,11 +22,14 @@ export default memo(({ isHome = false, disableNavigate = false }: { isHome?: boo
   const theme = useTheme()
   const autoHidePlayBar = useSettingValue('common.autoHidePlayBar')
   const playBarStyle = useSettingValue('player.playBarStyle')
+  const dynamicBg = useSettingValue('theme.dynamicBg')
+  const bgPic = useBgPic()
   const isHorizontalMode = useHorizontalMode()
   const showMediumBar = isHorizontalMode && playBarStyle == 'medium'
+  const showDynamicBg = dynamicBg && !!bgPic
 
   const playerComponent = useMemo(() => (
-    <View style={{ ...styles.container, backgroundColor: theme['c-content-background'], borderTopColor: theme['c-border-background'] }}>
+    <View style={{ ...styles.container, backgroundColor: showDynamicBg ? 'transparent' : theme['c-content-background'], borderTopColor: theme['c-border-background'] }}>
       <Pic isHome={isHome} disableNavigate={disableNavigate} />
       <View style={styles.center}>
         <Title isHome={isHome} disableNavigate={disableNavigate} />
@@ -46,7 +50,7 @@ export default memo(({ isHome = false, disableNavigate = false }: { isHome?: boo
         <ControlBtn />
       </View>
     </View>
-  ), [theme, isHome, disableNavigate, showMediumBar])
+  ), [theme, isHome, disableNavigate, showMediumBar, showDynamicBg])
 
   // console.log('render pb')
 
