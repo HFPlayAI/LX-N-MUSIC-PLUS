@@ -117,7 +117,7 @@ const Component = <T extends ItemT<T>>({ onPressBg = noop, ...props }: SearchTip
         {
           showCoverBg
             ? (
-                <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: theme['c-main-background'] }]}>
                   <DynamicBackground style={styles.fill} />
                 </View>
               )

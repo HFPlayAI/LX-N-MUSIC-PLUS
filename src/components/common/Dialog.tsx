@@ -111,7 +111,7 @@ export default forwardRef<DialogType, DialogProps>(({
           {
             showCoverBg
               ? (
-                  <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                  <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: theme['c-main-background'] }]}>
                     <DynamicBackground style={styles.fill} />
                   </View>
                 )
