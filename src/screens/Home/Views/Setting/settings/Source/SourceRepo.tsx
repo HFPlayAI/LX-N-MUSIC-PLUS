@@ -11,8 +11,12 @@ import {
   checkAndUpdateSourceRepo,
   getSourceRepoLastState,
   isSourceRepoUpdating,
+  SOURCE_MIRROR_COUNT,
+  SOURCE_MIRROR_NODE_SOURCE_COUNT,
   SOURCE_REPO_URL,
+  testSourceRepoMirrors,
   type SourceRepoLastState,
+  type SourceRepoMirrorTestResult,
 } from '@/core/sourceRepoUpdater'
 
 const formatTime = (time: number) => {
@@ -27,12 +31,15 @@ export default memo(() => {
   const autoUpdate = useSettingValue('common.sourceRepoAutoUpdate')
   const autoMerge = useSettingValue('common.sourceRepoAutoMerge')
   const [running, setRunning] = useState(false)
+  const [testingMirrors, setTestingMirrors] = useState(false)
   const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
+  const [mirrorResult, setMirrorResult] = useState<SourceRepoMirrorTestResult | null>(null)
   const [lastState, setLastState] = useState<SourceRepoLastState>({
     tag: '',
     checkedAt: 0,
     updatedAt: 0,
+    mirror: '',
   })
 
   const refreshState = useCallback(async() => {
@@ -67,6 +74,30 @@ export default memo(() => {
     }
   }, [refreshState])
 
+  const handleMirrorTest = useCallback(async() => {
+    if (isSourceRepoUpdating()) {
+      setError('后台正在更新音源，请稍候')
+      return
+    }
+    setTestingMirrors(true)
+    setError('')
+    try {
+      const result = await testSourceRepoMirrors()
+      setMirrorResult(result)
+      if (result.fastest) {
+        toast(`镜像可用 ${result.available}/${result.tested}，最快 ${result.fastest} ${result.fastestLatency}ms`, 'long')
+      } else {
+        toast(`已测 ${result.tested} 个镜像，当前均不可用`, 'long')
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      setError(message)
+      toast(message, 'long')
+    } finally {
+      setTestingMirrors(false)
+    }
+  }, [])
+
   return (
     <View style={styles.container}>
       <View style={styles.titleRow}>
@@ -78,12 +109,21 @@ export default memo(() => {
         仓库版本：{lastState.tag || '尚未同步'} · 上次检查：{formatTime(lastState.checkedAt)}
       </Text>
       <Text size={11} color={theme['c-font-label']} style={styles.line}>
+        内置 {SOURCE_MIRROR_COUNT} 个镜像节点 + {SOURCE_MIRROR_NODE_SOURCE_COUNT} 个在线节点源 · 上次线路：{lastState.mirror || (lastState.tag ? '旧版本未记录' : '尚未更新')}
+      </Text>
+      <Text size={11} color={theme['c-font-label']} style={styles.line}>
         每次更新会清空当前全部自定义音源，再导入仓库「优质」目录中的最新一批音源；更新或合并时可能打断正在播放的歌曲。
+      </Text>
+      <Text size={11} color={theme['c-font-label']} style={styles.line}>
+        检查版本和下载均优先直连 GitHub；失败后自动切换镜像并轮换线路，测速结果缓存 1 小时。
       </Text>
 
       <View style={styles.btnRow}>
-        <Button disabled={running} onPress={() => { void handleUpdate() }}>
+        <Button disabled={running || testingMirrors} onPress={() => { void handleUpdate() }}>
           <Text size={12} color={theme['c-button-font']}>{running ? '正在更新…' : '检查并更新音源'}</Text>
+        </Button>
+        <Button disabled={running || testingMirrors} onPress={() => { void handleMirrorTest() }}>
+          <Text size={12} color={theme['c-button-font']}>{testingMirrors ? '正在测速…' : '测速镜像'}</Text>
         </Button>
       </View>
 
@@ -99,6 +139,13 @@ export default memo(() => {
       />
 
       {progress ? <Text size={11} color={theme['c-font-label']} style={styles.line}>进度：{progress}</Text> : null}
+      {mirrorResult ? (
+        <Text size={11} color={theme['c-font-label']} style={styles.line}>
+          镜像测速：已测 {mirrorResult.tested} 个，可用 {mirrorResult.available} 个
+          {mirrorResult.fastest ? `，最快 ${mirrorResult.fastest}（${mirrorResult.fastestLatency}ms）` : '，暂无可用节点'}
+          {` · ${mirrorResult.source}`}
+        </Text>
+      ) : null}
       {error ? <Text size={11} color={theme['c-font-label']} style={styles.line}>⚠ {error}</Text> : null}
     </View>
   )

@@ -3,6 +3,12 @@
 > 本文件只记录本分支相对上游 [lyswhut/lx-music-mobile](https://github.com/lyswhut/lx-music-mobile) v1.9.2 的改动；上游完整历史见 [`CHANGELOG.md`](./CHANGELOG.md)。
 > 括号中的数字为 Android `versionCode`，实际 arm64-v8a 版本号为 `versionCode × 1000 + 3`。
 
+## v1.12.0（151）
+- GitHub 音源自动更新接入 32 个内置镜像节点和 2 个在线节点源，不再只依赖 `gh-proxy.com`。
+- 版本检查采用三级回退：GitHub 直连 → 多个镜像 API → 多个镜像的 release 页面；下载直连失败后按测速延迟轮换镜像，并校验返回内容确为 zip。
+- 音源设置新增「测速镜像」，按 8 路并发、4 秒超时检测节点可用性与延迟，结果缓存 1 小时；页面同步显示上次实际成功线路。
+- 保留原有整批更新策略：新音源全部导入成功后再清空旧音源，失败时不破坏当前音源。
+
 ## v1.11.0（150）
 - 内置音源发布仓库 `guoyue2010/lxmusic-`：设置 → 音源设置新增「GitHub 音源自动更新」，支持手动检查并更新，也支持启动后自动检查、应用运行期间每 24 小时检查一次。
 - 自动获取 GitHub 最新 release 的 zip 压缩包；直连失败时自动切换 `gh-proxy.com` 加速通道，原生解压兼容发布包常见的 GBK 中文文件名。
