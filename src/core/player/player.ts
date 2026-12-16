@@ -27,7 +27,7 @@ import { getRandom } from '@/utils/common'
 import { filterList } from './utils'
 import BackgroundTimer from 'react-native-background-timer'
 import { checkIgnoringBatteryOptimization, checkNotificationPermission, debounceBackgroundTimer } from '@/utils/tools'
-import { LIST_IDS } from '@/config/constant'
+import { LIST_IDS, normalizePlayToggleMethod } from '@/config/constant'
 import { addListMusics, removeListMusics } from '@/core/list'
 import { addDislikeInfo } from '@/core/dislikeList'
 
@@ -218,7 +218,7 @@ const handleRestorePlay = async(restorePlayInfo: LX.Player.SavedPlayInfo) => {
     setStatusText(global.i18n.t('lyric__load_error'))
   })
 
-  if (settingState.setting['player.togglePlayMethod'] == 'random' && !playMusicInfo.isTempPlay) addPlayedList(playMusicInfo as LX.Player.PlayMusicInfo)
+  if (normalizePlayToggleMethod(settingState.setting['player.togglePlayMethod']) == 'random' && !playMusicInfo.isTempPlay) addPlayedList(playMusicInfo as LX.Player.PlayMusicInfo)
 }
 
 
@@ -286,7 +286,7 @@ const handlePlay = async() => {
   clearLoadTimeout()
 
 
-  if (settingState.setting['player.togglePlayMethod'] == 'random' && !playMusicInfo.isTempPlay) addPlayedList(playMusicInfo as LX.Player.PlayMusicInfo)
+  if (normalizePlayToggleMethod(settingState.setting['player.togglePlayMethod']) == 'random' && !playMusicInfo.isTempPlay) addPlayedList(playMusicInfo as LX.Player.PlayMusicInfo)
 
   debouncePlay(musicInfo)
 }
@@ -394,7 +394,7 @@ export const getNextPlayMusicInfo = async(): Promise<LX.Player.PlayMusicInfo | n
   if (playerIndex == -1 && filteredList.length) playerIndex = 0
   let nextIndex = playerIndex
 
-  let togglePlayMethod = settingState.setting['player.togglePlayMethod']
+  const togglePlayMethod = normalizePlayToggleMethod(settingState.setting['player.togglePlayMethod'])
   switch (togglePlayMethod) {
     case 'listLoop':
       nextIndex = playerIndex === filteredList.length - 1 ? 0 : playerIndex + 1
@@ -402,13 +402,8 @@ export const getNextPlayMusicInfo = async(): Promise<LX.Player.PlayMusicInfo | n
     case 'random':
       nextIndex = getRandom(0, filteredList.length)
       break
-    case 'list':
-      nextIndex = playerIndex === filteredList.length - 1 ? -1 : playerIndex + 1
-      break
     case 'singleLoop':
       break
-    default:
-      return null
   }
   if (nextIndex < 0) return null
 
@@ -496,15 +491,8 @@ export const playNext = async(isAutoToggle = false): Promise<void> => {
   if (playerIndex == -1 && filteredList.length) playerIndex = 0
   let nextIndex = playerIndex
 
-  let togglePlayMethod = settingState.setting['player.togglePlayMethod']
-  if (!isAutoToggle) {
-    switch (togglePlayMethod) {
-      case 'list':
-      case 'singleLoop':
-      case 'none':
-        togglePlayMethod = 'listLoop'
-    }
-  }
+  let togglePlayMethod = normalizePlayToggleMethod(settingState.setting['player.togglePlayMethod'])
+  if (!isAutoToggle && togglePlayMethod == 'singleLoop') togglePlayMethod = 'listLoop'
   switch (togglePlayMethod) {
     case 'listLoop':
       nextIndex = playerIndex === filteredList.length - 1 ? 0 : playerIndex + 1
@@ -512,14 +500,8 @@ export const playNext = async(isAutoToggle = false): Promise<void> => {
     case 'random':
       nextIndex = getRandom(0, filteredList.length)
       break
-    case 'list':
-      nextIndex = playerIndex === filteredList.length - 1 ? -1 : playerIndex + 1
-      break
     case 'singleLoop':
       break
-    default:
-      nextIndex = -1
-      return
   }
   if (nextIndex < 0) return
 
@@ -583,28 +565,17 @@ export const playPrev = async(isAutoToggle = false): Promise<void> => {
   if (playerIndex == -1 && filteredList.length) playerIndex = 0
   let nextIndex = playerIndex
   if (!playMusicInfo.isTempPlay) {
-    let togglePlayMethod = settingState.setting['player.togglePlayMethod']
-    if (!isAutoToggle) {
-      switch (togglePlayMethod) {
-        case 'list':
-        case 'singleLoop':
-        case 'none':
-          togglePlayMethod = 'listLoop'
-      }
-    }
+    let togglePlayMethod = normalizePlayToggleMethod(settingState.setting['player.togglePlayMethod'])
+    if (!isAutoToggle && togglePlayMethod == 'singleLoop') togglePlayMethod = 'listLoop'
     switch (togglePlayMethod) {
       case 'random':
         nextIndex = getRandom(0, filteredList.length)
         break
       case 'listLoop':
-      case 'list':
         nextIndex = playerIndex === 0 ? filteredList.length - 1 : playerIndex - 1
         break
       case 'singleLoop':
         break
-      default:
-        nextIndex = -1
-        return
     }
     if (nextIndex < 0) return
   }

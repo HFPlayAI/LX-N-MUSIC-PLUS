@@ -1,4 +1,4 @@
-import { storageDataPrefix, storageDataPrefixOld } from '@/config/constant'
+import { storageDataPrefix, storageDataPrefixOld, normalizePlayToggleMethod } from '@/config/constant'
 import defaultSetting from '@/config/defaultSetting'
 import { getData, removeData, saveData } from '@/plugins/storage'
 import migrateSetting from './migrateSetting'
@@ -54,6 +54,15 @@ const mergeSetting = (originSetting: LX.AppSetting, targetSetting?: Partial<LX.A
         //   if (!isPrimitive && currentValue != undefined) handleMergeSetting(value, currentValue)
         // }
       }
+    }
+  }
+
+  const normalizedToggleMethod = normalizePlayToggleMethod(originSettingCopy['player.togglePlayMethod'])
+  if (originSettingCopy['player.togglePlayMethod'] != normalizedToggleMethod) {
+    originSettingCopy['player.togglePlayMethod'] = normalizedToggleMethod
+    updatedSetting['player.togglePlayMethod'] = normalizedToggleMethod
+    if (!updatedSettingKeys.includes('player.togglePlayMethod')) {
+      updatedSettingKeys.push('player.togglePlayMethod')
     }
   }
 

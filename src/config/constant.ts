@@ -124,18 +124,20 @@ export const USER_API_SOURCE_FILE_EXT_RXP = ['js']
 export const MUSIC_TOGGLE_MODE = {
   listLoop: 'listLoop', // 列表循环
   random: 'random', // 列表随机
-  list: 'list', // 顺序播放
   singleLoop: 'singleLoop', // 单曲循环
-  none: 'none', // 禁用
 } as const
 
 export const MUSIC_TOGGLE_MODE_LIST = [
   MUSIC_TOGGLE_MODE.listLoop,
   MUSIC_TOGGLE_MODE.random,
-  MUSIC_TOGGLE_MODE.list,
   MUSIC_TOGGLE_MODE.singleLoop,
-  MUSIC_TOGGLE_MODE.none,
 ] as const
+
+export const normalizePlayToggleMethod = (mode?: string | null): LX.AppSetting['player.togglePlayMethod'] => {
+  if (mode == MUSIC_TOGGLE_MODE.random) return MUSIC_TOGGLE_MODE.random
+  if (mode == MUSIC_TOGGLE_MODE.singleLoop) return MUSIC_TOGGLE_MODE.singleLoop
+  return MUSIC_TOGGLE_MODE.listLoop
+}
 
 export const DEFAULT_SETTING = {
   leaderboard: {
