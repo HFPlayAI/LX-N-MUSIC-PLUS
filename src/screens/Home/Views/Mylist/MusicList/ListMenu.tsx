@@ -4,6 +4,7 @@ import Menu, { type Menus, type MenuType, type Position } from '@/components/com
 import { hasDislike } from '@/core/dislikeList'
 import { existsFile } from '@/utils/fs'
 import { hasMusicUrlByMusic } from '@/utils/data'
+import { useSettingValue } from '@/store/setting/hook'
 
 export interface SelectInfo {
   musicInfo: LX.Music.MusicInfo
@@ -46,6 +47,7 @@ const hasUrlCache = async(musicInfo: LX.Music.MusicInfo) => {
 }
 export default forwardRef<ListMenuType, ListMenuProps>((props, ref) => {
   const t = useI18n()
+  const downloadEnable = useSettingValue('download.enable')
   const [visible, setVisible] = useState(false)
   const menuRef = useRef<MenuType>(null)
   const selectInfoRef = useRef<SelectInfo>(initSelectInfo as SelectInfo)
@@ -71,7 +73,7 @@ export default forwardRef<ListMenuType, ListMenuProps>((props, ref) => {
     const isLocal = musicInfo.source == 'local'
     const menu = [
       { action: 'playLater', label: t('play_later') },
-      ...(!isLocal && props.onDownload ? [{ action: 'download', label: '下载' }] : []),
+      ...(downloadEnable && !isLocal && props.onDownload ? [{ action: 'download', label: '下载' }] : []),
       { action: 'add', label: t('add_to') },
       { action: 'move', label: t('move_to') },
       // 四个在线平台都支持歌手/专辑详情（无 ID 时详情页反查 singer mid 或按名称搜索降级）；本地歌曲不支持

@@ -9,6 +9,7 @@ import { selectManagedFolder } from '@/utils/fs'
 import Text from '@/components/common/Text'
 import SubTitle from '../../components/SubTitle'
 import Button from '../../components/Button'
+import CheckBoxItem from '../../components/CheckBoxItem'
 import { log } from '@/utils/log'
 import { applyConcurrency, getDownloadDirSize } from '@/core/download'
 import { sizeFormate } from '@/utils/common'
@@ -19,6 +20,7 @@ const DownloadSettings = memo(() => {
   const savePath = useSettingValue('download.savePath')
   const fileNameType = useSettingValue('download.fileName')
   const maxConcurrent = useSettingValue('download.maxConcurrent')
+  const downloadEnable = useSettingValue('download.enable')
   const [busy, setBusy] = useState(false)
   const [dirSize, setDirSize] = useState(-1)
 
@@ -52,6 +54,13 @@ const DownloadSettings = memo(() => {
 
   return (
     <SubTitle title={t('alx_setting_download_title')}>
+      <View style={styles.row}>
+        <CheckBoxItem
+          check={downloadEnable}
+          label={t('setting_download_enable')}
+          onChange={(enable) => { updateSetting({ 'download.enable': enable }) }}
+        />
+      </View>
       <View style={styles.row}>
         <Text size={13} color={theme['c-400']} numberOfLines={2}>
           {savePath || t('alx_download_default_dir')}

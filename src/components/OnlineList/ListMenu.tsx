@@ -3,6 +3,7 @@ import { useI18n } from '@/lang'
 import Menu, { type MenuType, type Position } from '@/components/common/Menu'
 import { hasDislike } from '@/core/dislikeList'
 import { hasMusicUrlByMusic } from '@/utils/data'
+import { useSettingValue } from '@/store/setting/hook'
 
 // 菜单结构参考 C 项目 souvenp/lx-netease-music-mobile
 export interface SelectInfo {
@@ -42,6 +43,7 @@ export type { Position }
 
 export default forwardRef<ListMenuType, ListMenuProps>((props: ListMenuProps, ref) => {
   const t = useI18n()
+  const downloadEnable = useSettingValue('download.enable')
   const [visible, setVisible] = useState(false)
   const menuRef = useRef<MenuType>(null)
   const selectInfoRef = useRef<SelectInfo>(initSelectInfo as SelectInfo)
@@ -66,7 +68,7 @@ export default forwardRef<ListMenuType, ListMenuProps>((props: ListMenuProps, re
     const menu = [
       { action: 'playLater', label: t('play_later') },
       { action: 'add', label: t('add_to') },
-      ...(musicInfo.source != 'local' && props.onDownload ? [{ action: 'download', label: '下载' }] : []),
+      ...(downloadEnable && musicInfo.source != 'local' && props.onDownload ? [{ action: 'download', label: '下载' }] : []),
       ...(props.isCreator ? [{ action: 'move', label: t('move_to') }] : []),
       // 网易云源增强菜单（参考C项目）
       ...(musicInfo.source == 'wy' && props.onLike ? [{ action: 'like', label: '网易云红心' }] : []),

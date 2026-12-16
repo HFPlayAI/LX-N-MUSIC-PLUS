@@ -407,6 +407,7 @@ export const getFilePath = (musicInfo: { id: string }) => {
 export const getDownloadedTask = (musicInfo: { id: string }) => tasks.find(t => t.id == musicInfo.id)
 
 export const addTasks = async(musicInfos: LX.Music.MusicInfo[]) => {
+  if (!settingState.setting['download.enable']) return 0
   await init()
   let added = 0
   for (const info of musicInfos) {
