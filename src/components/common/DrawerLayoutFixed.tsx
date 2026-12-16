@@ -1,13 +1,15 @@
-import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react'
-import { DrawerLayoutAndroid, type DrawerLayoutAndroidProps, View, type LayoutChangeEvent } from 'react-native'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { DrawerLayoutAndroid, type DrawerLayoutAndroidProps, View, type LayoutChangeEvent, findNodeHandle } from 'react-native'
 // import { getWindowSise } from '@/utils/tools'
 import { usePageVisible } from '@/store/common/hook'
 import { type COMPONENT_IDS } from '@/config/constant'
+import { setDrawerScrimColor } from '@/utils/nativeModules/utils'
 
 interface Props extends DrawerLayoutAndroidProps {
   visibleNavNames: COMPONENT_IDS[]
   widthPercentage: number
   widthPercentageMax?: number
+  transparentScrim?: boolean
 }
 
 export interface DrawerLayoutFixedType {
@@ -16,7 +18,7 @@ export interface DrawerLayoutFixedType {
   fixWidth: () => void
 }
 
-const DrawerLayoutFixed = forwardRef<DrawerLayoutFixedType, Props>(({ visibleNavNames, widthPercentage, widthPercentageMax, children, ...props }, ref) => {
+const DrawerLayoutFixed = forwardRef<DrawerLayoutFixedType, Props>(({ visibleNavNames, widthPercentage, widthPercentageMax, transparentScrim, children, ...props }, ref) => {
   const drawerLayoutRef = useRef<DrawerLayoutAndroid>(null)
   const [w, setW] = useState<number | `${number}%`>('100%')
   const [drawerWidth, setDrawerWidth] = useState(0)
@@ -28,6 +30,14 @@ const DrawerLayoutFixed = forwardRef<DrawerLayoutFixedType, Props>(({ visibleNav
     // console.log('usePageVisible', visible, changedRef.current.width)
     setW(changedRef.current.width - 1)
   }, [])
+
+  useEffect(() => {
+    if (!transparentScrim) return
+    requestAnimationFrame(() => {
+      const reactTag = drawerLayoutRef.current ? findNodeHandle(drawerLayoutRef.current) : null
+      if (reactTag != null) setDrawerScrimColor(reactTag, 'transparent')
+    })
+  }, [drawerWidth, transparentScrim])
 
   // 修复 DrawerLayoutAndroid 在导航到其他屏幕再返回后无法打开的问题
   usePageVisible(visibleNavNames, useCallback((visible) => {

@@ -6,15 +6,18 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.Color;
 import android.graphics.Rect;
 import android.net.Uri;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.util.Log;
+import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 
+import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.core.app.LocaleManagerCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.os.LocaleListCompat;
@@ -24,9 +27,12 @@ import com.facebook.react.bridge.Promise;
 import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
+import com.facebook.react.bridge.UIManager;
+import com.facebook.react.bridge.UiThreadUtil;
 import com.facebook.react.bridge.WritableArray;
 import com.facebook.react.bridge.WritableMap;
 import com.facebook.react.bridge.WritableNativeArray;
+import com.facebook.react.uimanager.UIManagerHelper;
 
 import java.io.File;
 import java.util.Locale;
@@ -354,6 +360,24 @@ public class UtilsModule extends ReactContextBaseJavaModule {
     params.putInt("width", rect.width());
     params.putInt("height", rect.height());
     promise.resolve(params);
+  }
+
+  @ReactMethod
+  public void setDrawerScrimColor(int reactTag, String color) {
+    UiThreadUtil.runOnUiThread(() -> {
+      try {
+        UIManager uiManager = UIManagerHelper.getUIManagerForReactTag(reactContext, reactTag);
+        if (uiManager == null) return;
+        View view = uiManager.resolveView(reactTag);
+        if (!(view instanceof DrawerLayout)) return;
+        int resolvedColor = "transparent".equalsIgnoreCase(color)
+          ? Color.TRANSPARENT
+          : Color.parseColor(color);
+        ((DrawerLayout) view).setScrimColor(resolvedColor);
+      } catch (Exception e) {
+        Log.w("Utils", "setDrawerScrimColor failed for tag " + reactTag, e);
+      }
+    });
   }
 
   @ReactMethod

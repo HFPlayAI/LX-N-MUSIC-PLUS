@@ -68,6 +68,10 @@ export const getWindowSize = async(): Promise<{ width: number, height: number }>
   return UtilsModule.getWindowSize()
 }
 
+export const setDrawerScrimColor = (reactTag: number, color: string) => {
+  UtilsModule.setDrawerScrimColor(reactTag, color)
+}
+
 export const onWindowSizeChange = (handler: (size: { width: number, height: number }) => void): () => void => {
   UtilsModule.listenWindowSizeChanged()
   // eslint-disable-next-line @typescript-eslint/no-unsafe-argument

@@ -3,6 +3,9 @@
 > 本文件只记录本分支相对上游 [lyswhut/lx-music-mobile](https://github.com/lyswhut/lx-music-mobile) v1.9.2 的改动；上游完整历史见 [`CHANGELOG.md`](./CHANGELOG.md)。
 > 括号中的数字为 Android `versionCode`，实际 arm64-v8a 版本号为 `versionCode × 1000 + 3`。
 
+## v1.10.5（148）
+- 「我的列表」抽屉关闭 Android 原生抽屉遮罩，抽屉外露区域不再被压暗，动态背景在抽屉内外保持连续。
+
 ## v1.10.4（147）
 - 修复「我的列表」抽屉方向未实时跟随设置的问题，抽屉弹出方向改为订阅 `common.drawerLayoutPosition`，切换左侧/右侧后立即生效。
 

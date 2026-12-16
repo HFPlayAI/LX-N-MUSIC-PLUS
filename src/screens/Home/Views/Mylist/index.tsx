@@ -84,7 +84,7 @@ export default () => {
         drawerPosition={drawerPosition}
         renderNavigationView={navigationView}
         drawerBackgroundColor={theme['c-content-background']}
-        style={{ elevation: 1 }}
+        transparentScrim
       >
         <MusicList />
       </DrawerLayoutFixed>
