@@ -3017,7 +3017,7 @@ export default [
       "extInfo": {
         "c-app-background": "rgba(0, 0, 0, 0)",
         "c-main-background": "rgba(19, 19, 19, 0.95)",
-        "bg-image": "landingMoon.png",
+        "bg-image": "",
         "bg-image-position": "center",
         "bg-image-size": "cover",
         "c-badge-primary": "var(c-primary-dark-200)",

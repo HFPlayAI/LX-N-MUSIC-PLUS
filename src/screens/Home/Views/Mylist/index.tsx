@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { type LayoutChangeEvent, View } from 'react-native'
 import settingState from '@/store/setting/state'
 import MusicList from './MusicList'
 import MyList from './MyList'
@@ -7,14 +8,26 @@ import DrawerLayoutFixed, { type DrawerLayoutFixedType } from '@/components/comm
 import { COMPONENT_IDS } from '@/config/constant'
 import { scaleSizeW } from '@/utils/pixelRatio'
 import type { InitState as CommonState } from '@/store/common/state'
-import DynamicBackground from '@/components/common/DynamicBackground'
+import PageBackground from '@/components/common/PageBackground'
 
 const MAX_WIDTH = scaleSizeW(400)
+const WIDTH_PERCENTAGE = 0.82
 
 export default () => {
   const drawer = useRef<DrawerLayoutFixedType>(null)
+  const containerRef = useRef<View>(null)
   const theme = useTheme()
-  // const [width, setWidth] = useState(0)
+  const [container, setContainer] = useState({ x: 0, y: 0, width: 0 })
+  const drawerPosition = settingState.setting['common.drawerLayoutPosition']
+
+  const handleLayout = useCallback((e: LayoutChangeEvent) => {
+    const width = e.nativeEvent.layout.width
+    requestAnimationFrame(() => {
+      containerRef.current?.measureInWindow((x, y) => {
+        setContainer(prev => prev.x == x && prev.y == y && prev.width == width ? prev : { x, y, width })
+      })
+    })
+  }, [])
 
   useEffect(() => {
     const handleFixDrawer = (id: CommonState['navActiveId']) => {
@@ -50,26 +63,31 @@ export default () => {
     }
   }, [])
 
+  const drawerWidth = Math.min(Math.floor(container.width * WIDTH_PERCENTAGE), MAX_WIDTH)
+  const offsetX = container.x + (drawerPosition == 'right' ? Math.max(0, container.width - drawerWidth) : 0)
+
   const navigationView = () => (
-    <DynamicBackground style={{ flex: 1, backgroundColor: theme['c-content-background'] }}>
+    <PageBackground offsetX={offsetX} offsetY={container.y}>
       <MyList />
-    </DynamicBackground>
+    </PageBackground>
   )
   // console.log('render drawer content')
 
   return (
-    <DrawerLayoutFixed
-      ref={drawer}
-      visibleNavNames={[COMPONENT_IDS.home]}
-      // drawerWidth={width}
-      widthPercentage={0.82}
-      widthPercentageMax={MAX_WIDTH}
-      drawerPosition={settingState.setting['common.drawerLayoutPosition']}
-      renderNavigationView={navigationView}
-      drawerBackgroundColor={theme['c-content-background']}
-      style={{ elevation: 1 }}
-    >
-      <MusicList />
-    </DrawerLayoutFixed>
+    <View ref={containerRef} style={{ flex: 1 }} onLayout={handleLayout}>
+      <DrawerLayoutFixed
+        ref={drawer}
+        visibleNavNames={[COMPONENT_IDS.home]}
+        // drawerWidth={width}
+        widthPercentage={WIDTH_PERCENTAGE}
+        widthPercentageMax={MAX_WIDTH}
+        drawerPosition={drawerPosition}
+        renderNavigationView={navigationView}
+        drawerBackgroundColor={theme['c-content-background']}
+        style={{ elevation: 1 }}
+      >
+        <MusicList />
+      </DrawerLayoutFixed>
+    </View>
   )
 }
