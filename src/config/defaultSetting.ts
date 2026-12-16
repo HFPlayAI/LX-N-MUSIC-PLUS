@@ -8,6 +8,8 @@ const defaultSetting: LX.AppSetting = {
   'common.wy_auto_refresh': true,
   'common.wy_accounts': [],
   'common.wy_scrobble': false,
+  'common.sourceRepoAutoUpdate': true,
+  'common.sourceRepoAutoMerge': true,
   'common.sourceNameType': 'alias',
   'common.shareType': 'system',
   'common.isAgreePact': false,

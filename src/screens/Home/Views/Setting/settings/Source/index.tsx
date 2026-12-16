@@ -1,6 +1,7 @@
 import { memo } from 'react'
 
 import Section from '../../components/Section'
+import SourceRepo from './SourceRepo'
 import MergeSources from './MergeSources'
 import SourceList from '../Basic/Source'
 import SourceName from '../Basic/SourceName'
@@ -11,6 +12,7 @@ export default memo(() => {
 
   return (
     <Section title={t('setting_source')}>
+      <SourceRepo />
       <MergeSources />
       <SourceList />
       <SourceName />

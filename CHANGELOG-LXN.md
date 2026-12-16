@@ -3,6 +3,11 @@
 > 本文件只记录本分支相对上游 [lyswhut/lx-music-mobile](https://github.com/lyswhut/lx-music-mobile) v1.9.2 的改动；上游完整历史见 [`CHANGELOG.md`](./CHANGELOG.md)。
 > 括号中的数字为 Android `versionCode`，实际 arm64-v8a 版本号为 `versionCode × 1000 + 3`。
 
+## v1.11.0（150）
+- 内置音源发布仓库 `guoyue2010/lxmusic-`：设置 → 音源设置新增「GitHub 音源自动更新」，支持手动检查并更新，也支持启动后自动检查、应用运行期间每 24 小时检查一次。
+- 自动获取 GitHub 最新 release 的 zip 压缩包；直连失败时自动切换 `gh-proxy.com` 加速通道，原生解压兼容发布包常见的 GBK 中文文件名。
+- 按需求采用整批替换策略：新音源全部导入成功后再清空旧自定义音源，避免中途失败导致音源全部丢失；导入完成后优先恢复原音源家族，若原先使用「合并优质源」且开启自动合并，则自动重新生成合并源。
+
 ## v1.10.6（149）
 - 修复网易云车机端 Cookie 约 10 天失效：自动续期从已失效的 WEAPI `login/token/refresh` 切换到 EAPI `/eapi/login/token/refresh`，使用新版 EAPI 加密与请求头，成功轮换 `MUSIC_U` 后合并回写并立即落盘；配合每 3 天自动续期，凭证可长期保活。
 

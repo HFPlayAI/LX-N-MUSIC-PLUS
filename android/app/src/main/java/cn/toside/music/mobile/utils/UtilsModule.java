@@ -35,8 +35,16 @@ import com.facebook.react.bridge.WritableNativeArray;
 import com.facebook.react.uimanager.UIManagerHelper;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 public class UtilsModule extends ReactContextBaseJavaModule {
   private final ReactApplicationContext reactContext;
@@ -378,6 +386,72 @@ public class UtilsModule extends ReactContextBaseJavaModule {
         Log.w("Utils", "setDrawerScrimColor failed for tag " + reactTag, e);
       }
     });
+  }
+
+  private String detectZipCharset(File zipFile) {
+    byte[] head = new byte[8];
+    try (FileInputStream fis = new FileInputStream(zipFile)) {
+      int read = fis.read(head);
+      if (read >= 8 && head[0] == 'P' && head[1] == 'K' && head[2] == 3 && head[3] == 4) {
+        int flags = (head[6] & 0xFF) | ((head[7] & 0xFF) << 8);
+        if ((flags & 0x800) != 0) return StandardCharsets.UTF_8.name();
+      }
+    } catch (IOException e) {
+      Log.w("Utils", "detectZipCharset failed", e);
+    }
+    // 社区音源发布包多为 Windows 下用 GBK 文件名打包，且未置 UTF-8 标志位
+    return "GBK";
+  }
+
+  @ReactMethod
+  public void unzipFile(String zipPath, String destDir, Promise promise) {
+    new Thread(() -> {
+      File zipFile = new File(zipPath);
+      File destRoot = new File(destDir);
+      try {
+        if (!zipFile.exists()) throw new IOException("zip file not found");
+        if (!destRoot.exists() && !destRoot.mkdirs()) throw new IOException("mkdir dest failed");
+        String canonicalDest = destRoot.getCanonicalPath();
+        String destPrefix = canonicalDest + File.separator;
+        Charset charset = Charset.forName(detectZipCharset(zipFile));
+        int count = 0;
+        byte[] buffer = new byte[8192];
+        InputStream input = new FileInputStream(zipFile);
+        ZipInputStream zipInput = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
+          ? new ZipInputStream(input, charset)
+          : new ZipInputStream(input);
+        try (ZipInputStream zis = zipInput) {
+          ZipEntry entry;
+          while ((entry = zis.getNextEntry()) != null) {
+            String name = entry.getName();
+            File outFile = new File(destRoot, name);
+            String canonicalOut = outFile.getCanonicalPath();
+            if (!canonicalOut.equals(canonicalDest) && !canonicalOut.startsWith(destPrefix)) {
+              throw new IOException("illegal zip entry path: " + name);
+            }
+            if (entry.isDirectory()) {
+              if (!outFile.exists() && !outFile.mkdirs()) throw new IOException("mkdir failed: " + name);
+              zis.closeEntry();
+              continue;
+            }
+            File parent = outFile.getParentFile();
+            if (parent != null && !parent.exists() && !parent.mkdirs()) {
+              throw new IOException("mkdir failed: " + parent.getPath());
+            }
+            try (FileOutputStream fos = new FileOutputStream(outFile)) {
+              int len;
+              while ((len = zis.read(buffer)) > 0) fos.write(buffer, 0, len);
+            }
+            zis.closeEntry();
+            count++;
+          }
+        }
+        promise.resolve(count);
+      } catch (Exception e) {
+        Log.w("Utils", "unzipFile failed", e);
+        promise.reject("UNZIP_FAILED", e.getMessage(), e);
+      }
+    }).start();
   }
 
   @ReactMethod

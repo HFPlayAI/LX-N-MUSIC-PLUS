@@ -72,6 +72,10 @@ export const setDrawerScrimColor = (reactTag: number, color: string) => {
   UtilsModule.setDrawerScrimColor(reactTag, color)
 }
 
+export const unzipFile = async(zipPath: string, destDir: string): Promise<number> => {
+  return UtilsModule.unzipFile(zipPath, destDir)
+}
+
 export const onWindowSizeChange = (handler: (size: { width: number, height: number }) => void): () => void => {
   UtilsModule.listenWindowSizeChanged()
   // eslint-disable-next-line @typescript-eslint/no-unsafe-argument

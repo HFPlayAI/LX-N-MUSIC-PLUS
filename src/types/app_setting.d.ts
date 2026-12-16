@@ -70,6 +70,16 @@ declare global {
       'common.wy_scrobble': boolean
 
       /**
+       * 是否自动检查内置 GitHub 音源仓库的新版本（每 24 小时）
+       */
+      'common.sourceRepoAutoUpdate': boolean
+
+      /**
+       * 更新音源后，若当前使用「合并优质源」，是否自动重新合并
+       */
+      'common.sourceRepoAutoMerge': boolean
+
+      /**
        * 音源名称类型，原名、别名
        */
       'common.sourceNameType': 'alias' | 'real'
