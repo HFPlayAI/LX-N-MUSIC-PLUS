@@ -9,6 +9,7 @@ import commonState from '@/store/common/state'
 import { COMPONENT_IDS } from '@/config/constant'
 import { navigations } from '@/navigation'
 import { getNewComment } from '@/screens/Comment/utils'
+import { useTheme } from '@/store/theme/hook'
 
 const formatCount = (count: number | null) => {
   if (count == null || !Number.isFinite(count) || count < 0) return ''
@@ -19,10 +20,12 @@ const formatCount = (count: number | null) => {
 }
 
 export default memo(({ isHome = false }: { isHome?: boolean }) => {
+  const theme = useTheme()
   const playMusicInfo = usePlayMusicInfo()
   const rawMusicInfo = playMusicInfo.musicInfo
   const musicInfo = rawMusicInfo && 'progress' in rawMusicInfo ? rawMusicInfo.metadata.musicInfo : rawMusicInfo
-  const songId = musicInfo?.source == 'wy' ? musicInfo.id : null
+  const isWySong = musicInfo?.source == 'wy'
+  const songId = isWySong ? musicInfo.id : null
   const [count, setCount] = useState<number | null>(null)
 
   useEffect(() => {
@@ -51,6 +54,8 @@ export default memo(({ isHome = false }: { isHome?: boolean }) => {
 
   const countText = formatCount(count)
 
+  if (!isWySong) return null
+
   return (
     <View style={styles.container}>
       <Btn icon="comment" marginBottom={0} onPress={handlePress} />
@@ -58,7 +63,7 @@ export default memo(({ isHome = false }: { isHome?: boolean }) => {
         countText
           ? (
               <View style={styles.badge} pointerEvents="none">
-                <Text size={9} color="#fff" style={styles.badgeText}>{countText}</Text>
+                <Text size={9} color={theme['c-550']} style={styles.badgeText}>{countText}</Text>
               </View>
             )
           : null
@@ -74,15 +79,8 @@ const styles = StyleSheet.create({
   },
   badge: {
     position: 'absolute',
-    top: -4,
-    right: -8,
-    minWidth: 14,
-    height: 14,
-    paddingHorizontal: 3,
-    borderRadius: 7,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    top: 4,
+    right: 0,
   },
   badgeText: {
     includeFontPadding: false,
