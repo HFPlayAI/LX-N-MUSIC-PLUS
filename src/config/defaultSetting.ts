@@ -25,6 +25,7 @@ const defaultSetting: LX.AppSetting = {
   'player.raceAllSources': false,
   'player.startupPushPlayDetailScreen': false,
   'player.togglePlayMethod': 'listLoop',
+  'player.playBarStyle': 'simple',
   'player.playQuality': '128k',
   // 「合并优质源」的响应达标阈值（ms）；500 起每 500 一档，最高 3000
   'player.mergeSpeedLimit': 1000,
@@ -81,6 +82,7 @@ const defaultSetting: LX.AppSetting = {
 
   'download.savePath': '',
   'download.maxConcurrent': 2,
+  'download.enable': true,
   'player.cacheLocation': 'internal',
   'download.fileName': '歌名 - 歌手',
 

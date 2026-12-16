@@ -172,7 +172,12 @@ declare global {
       /**
        * 切歌模式
        */
-      'player.togglePlayMethod': 'listLoop' | 'random' | 'list' | 'singleLoop' | 'none'
+      'player.togglePlayMethod': 'listLoop' | 'random' | 'singleLoop'
+
+      /**
+       * 横屏播放栏样式
+       */
+      'player.playBarStyle': 'simple' | 'medium'
 
       /**
        * 优先播放的音质
@@ -419,6 +424,7 @@ declare global {
        */
       'download.savePath': string
       'download.maxConcurrent': number
+      'download.enable': boolean
       'player.cacheLocation': 'internal' | 'external'
       'download.fileName': '歌名 - 歌手' | '歌手 - 歌名' | '歌名'
 
