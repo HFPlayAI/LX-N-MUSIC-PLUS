@@ -31,8 +31,9 @@ const POSTER_HEIGHT = Math.round(15 * 1.4 + 3 + 16 * 2)
 
 export default ({ componentId, info, embed = false, onBack, host }: { componentId?: string, info: AlbumDetailParams, embed?: boolean, onBack?: () => void, host?: DetailHostType }) => {
   const theme = useTheme()
-  // 动态背景开启时头部要透明，否则会盖出一条实色带
+  // 动态背景开启或高亮玻璃主题时头部要透明，否则会盖出一条实色带
   const bgPic = useBgPic()
+  const showCoverBg = !!bgPic || theme.id == 'highlight_glass'
   const isHorizontal = useHorizontalMode()
   const listRef = useRef<OnlineListType>(null)
   const songsRef = useRef<LX.Music.MusicInfoOnline[]>([])
@@ -92,7 +93,7 @@ export default ({ componentId, info, embed = false, onBack, host }: { componentI
 
   const content = (
     <View style={styles.contentWrap}>
-      <View style={[styles.header, { backgroundColor: bgPic ? 'transparent' : theme['c-content-background'], borderBottomColor: bgPic ? 'transparent' : theme['c-border-background'] }]}>
+      <View style={[styles.header, { backgroundColor: showCoverBg ? 'transparent' : theme['c-content-background'], borderBottomColor: showCoverBg ? 'transparent' : theme['c-border-background'] }]}>
         {
           isHorizontal
             ? (

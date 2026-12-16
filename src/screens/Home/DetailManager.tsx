@@ -47,9 +47,10 @@ export default ({ host, onBack }: {
 }) => {
   const stack = useHomeDetailStack(host)
   const theme = useTheme()
-  // 动态背景开启时详情层要透明，否则会把封面背景整块盖成纯黑/纯白
+  // 动态背景开启或高亮玻璃主题时详情层要透明，否则会把整页封面背景盖成纯黑
   const bgPic = useBgPic()
-  const detailBg = bgPic ? 'transparent' : theme['c-main-background']
+  const showCoverBg = !!bgPic || theme.id == 'highlight_glass'
+  const detailBg = showCoverBg ? 'transparent' : theme['c-main-background']
 
   const handleBack = useCallback(() => {
     if (onBack) onBack()
