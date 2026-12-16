@@ -363,7 +363,7 @@ export default {
       limit,
       total: page == 1,
       offset: limit * (page - 1),
-    })
+    }, appSetting['common.wy_cookie'] || '')
       .promise.then(({ body }) => {
         if (body.code != this.successCode) throw new Error('filed')
         // console.log(body)

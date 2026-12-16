@@ -3,6 +3,9 @@
 import { sizeFormate, formatPlayTime } from '../../index'
 // import musicDetailApi from './musicDetail'
 import { eapiRequest } from './utils/index'
+import { appSetting } from './appSetting'
+
+const requestSearch = (url, data, cookie) => eapiRequest(url, data, cookie).promise.then(({ body }) => body)
 
 export default {
   limit: 30,
@@ -10,14 +13,25 @@ export default {
   page: 0,
   allPage: 1,
   musicSearch(str, page, limit) {
-    const searchRequest = eapiRequest('/api/cloudsearch/pc', {
-      s: str,
-      type: 1,
-      limit,
-      total: page == 1,
+    const cookie = appSetting['common.wy_cookie'] || ''
+    return requestSearch('/api/search/song/list/page', {
+      keyword: str,
+      needCorrect: '1',
+      channel: 'typing',
       offset: limit * (page - 1),
+      scene: 'normal',
+      total: page == 1,
+      limit,
+    }, cookie).catch(() => null).then(result => {
+      if (result?.code === 200 && Array.isArray(result.data?.resources)) return result
+      return requestSearch('/api/cloudsearch/pc', {
+        s: str,
+        type: 1,
+        limit,
+        total: page == 1,
+        offset: limit * (page - 1),
+      }, cookie)
     })
-    return searchRequest.promise.then(({ body }) => body)
   },
   getSinger(singers) {
     let arr = []
@@ -29,19 +43,22 @@ export default {
   handleResult(rawList) {
     // console.log(rawList)
     if (!rawList) return []
-    return rawList.map(item => {
+    return rawList.filter(Boolean).map(rawItem => {
+      const item = rawItem.baseInfo?.simpleSongData || rawItem
+      const album = item.al || {}
+      const privilege = item.privilege || {}
       const types = []
       const _types = {}
       let size
 
-      if (item.privilege.maxBrLevel == 'hires') {
+      if (privilege.maxBrLevel == 'hires') {
         size = item.hr ? sizeFormate(item.hr.size) : null
         types.push({ type: 'flac24bit', size })
         _types.flac24bit = {
           size,
         }
       }
-      switch (item.privilege.maxbr) {
+      switch (privilege.maxbr) {
         case 999000:
           size = item.sq ? sizeFormate(item.sq.size) : null
           types.push({ type: 'flac', size })
@@ -68,12 +85,12 @@ export default {
       return {
         singer: this.getSinger(item.ar),
         name: item.name,
-        albumName: item.al?.name,
-        albumId: item.al?.id,
+        albumName: album.name,
+        albumId: album.id,
         source: 'wy',
         interval: formatPlayTime((item.dt ?? 0) / 1000),
         songmid: item.id,
-        img: item.al?.picUrl,
+        img: album.picUrl,
         lrc: null,
         types,
         _types,
@@ -87,12 +104,14 @@ export default {
     return this.musicSearch(str, page, limit).then(result => {
       // console.log(result)
       if (!result || result.code !== 200) return this.search(str, page, limit, retryNum)
-      const data = result.result
-      if (!data || !Array.isArray(data.songs)) return this.search(str, page, limit, retryNum)
-      let list = this.handleResult(data.songs)
+      const isNewResult = Array.isArray(result.data?.resources)
+      const data = isNewResult ? result.data : result.result
+      const rawList = isNewResult ? data.resources : data?.songs
+      if (!Array.isArray(rawList)) return this.search(str, page, limit, retryNum)
+      const list = this.handleResult(rawList)
       // console.log(list)
 
-      this.total = data.songCount ?? this.total
+      this.total = (isNewResult ? data.totalCount : data.songCount) || 0
       this.page = page
       this.allPage = Math.ceil(this.total / this.limit)
 

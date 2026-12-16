@@ -3,6 +3,10 @@
 > 本文件只记录本分支相对上游 [lyswhut/lx-music-mobile](https://github.com/lyswhut/lx-music-mobile) v1.9.2 的改动；上游完整历史见 [`CHANGELOG.md`](./CHANGELOG.md)。
 > 括号中的数字为 Android `versionCode`，实际 arm64-v8a 版本号为 `versionCode × 1000 + 3`。
 
+## v1.13.3（155）
+- 修正 v1.13.2 对网易云搜索问题的判断：内置搜索接口并非永久失效，而是运行中复用了 WebView CookieJar 的残留 Cookie，导致部分会话返回空结果、重启后恢复。
+- 网易云 EAPI 请求改为 `credentials: 'omit'` 隔离原生 CookieJar，只显式传递本地保存的网易云 Cookie；内置新搜索接口返回空结果、异常结构或网络错误时自动回退经典搜索接口，避免搜索状态再次被残留 Cookie 污染。
+
 ## v1.13.2（154）
 - 修复网易云搜索显示“加载失败”：原搜索接口持续返回空结果，改用仍可用的网易云搜索接口并适配歌曲字段及分页总数。
 
