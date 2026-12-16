@@ -3,6 +3,9 @@
 > 本文件只记录本分支相对上游 [lyswhut/lx-music-mobile](https://github.com/lyswhut/lx-music-mobile) v1.9.2 的改动；上游完整历史见 [`CHANGELOG.md`](./CHANGELOG.md)。
 > 括号中的数字为 Android `versionCode`，实际 arm64-v8a 版本号为 `versionCode × 1000 + 3`。
 
+## v1.14.5（161）
+- 修复「高亮玻璃」主题下搜索下拉菜单、歌单标签抽屉和「打开」弹窗仍显示黑色背景的问题，改为透出页面模糊封面背景。
+
 ## v1.14.4（160）
 - 修复「高亮玻璃」主题在歌单详情、歌手详情、专辑详情页仍是黑色背景的问题：详情层以及歌手/专辑头部在主题启用时改为透明，让页面底部的模糊封面背景正常透出。
 
