@@ -1,13 +1,15 @@
 import { useImperativeHandle, forwardRef, useMemo, useRef } from 'react'
-import { View, TouchableHighlight } from 'react-native'
+import { View, TouchableHighlight, StyleSheet } from 'react-native'
 
 import Modal, { type ModalType } from './Modal'
 import { Icon } from '@/components/common/Icon'
 import { useKeyboard } from '@/utils/hooks'
 import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
+import { useBgPic } from '@/store/common/hook'
 import Text from './Text'
 import { scaleSizeH } from '@/utils/pixelRatio'
+import DynamicBackground from './DynamicBackground'
 
 const HEADER_HEIGHT = 20
 const styles = createStyle({
@@ -30,6 +32,9 @@ const styles = createStyle({
     // shadowOpacity: 0.25,
     // shadowRadius: 4,
     elevation: 3,
+  },
+  fill: {
+    flex: 1,
   },
   header: {
     flexGrow: 0,
@@ -80,6 +85,8 @@ export default forwardRef<DialogType, DialogProps>(({
   height,
 }: DialogProps, ref) => {
   const theme = useTheme()
+  const bgPic = useBgPic()
+  const showCoverBg = !!bgPic || theme.id == 'highlight_glass'
   const { keyboardShown, keyboardHeight } = useKeyboard()
   const modalRef = useRef<ModalType>(null)
 
@@ -100,7 +107,16 @@ export default forwardRef<DialogType, DialogProps>(({
   return (
     <Modal onHide={onHide} keyHide={keyHide} bgHide={bgHide} bgColor="rgba(50,50,50,.3)" ref={modalRef}>
       <View style={{ ...styles.centeredView, paddingBottom: keyboardShown ? keyboardHeight : 0 }}>
-        <View style={{ ...styles.modalView, height, backgroundColor: theme.id == 'highlight_glass' ? 'transparent' : theme['c-content-background'] }} onStartShouldSetResponder={() => true}>
+        <View style={{ ...styles.modalView, height, backgroundColor: theme['c-content-background'] }} onStartShouldSetResponder={() => true}>
+          {
+            showCoverBg
+              ? (
+                  <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                    <DynamicBackground style={styles.fill} />
+                  </View>
+                )
+              : null
+          }
           <View style={{ ...styles.header, backgroundColor: theme['c-primary-light-100-alpha-100'] }}>
             <Text style={styles.title} size={13} color={theme['c-primary-light-1000']} numberOfLines={1}>{title}</Text>
             {closeBtnComponent}

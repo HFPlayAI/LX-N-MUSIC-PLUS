@@ -4,6 +4,7 @@ import { StyleSheet, View, Animated } from 'react-native'
 // import { AppColors } from '@/theme'
 import { useTheme } from '@/store/theme/hook'
 import { useBgPic } from '@/store/common/hook'
+import DynamicBackground from '@/components/common/DynamicBackground'
 import List, { type ItemT, type ListProps, type ListType } from './List'
 // import InsetShadow from 'react-native-inset-shadow'
 
@@ -112,7 +113,16 @@ const Component = <T extends ItemT<T>>({ onPressBg = noop, ...props }: SearchTip
           { scaleY },
         ],
       }}>
-      <View style={{ ...styles.container, backgroundColor: showCoverBg ? 'transparent' : theme['c-content-background'] }}>
+      <View style={{ ...styles.container, backgroundColor: theme['c-content-background'] }}>
+        {
+          showCoverBg
+            ? (
+                <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                  <DynamicBackground style={styles.fill} />
+                </View>
+              )
+            : null
+        }
         <List ref={listRef} {...props} />
       </View>
       <View style={styles.blank} onTouchStart={onPressBg}></View>
@@ -140,6 +150,9 @@ const styles = StyleSheet.create({
     // borderBottomWidth: BorderWidths.normal,
     elevation: 2,
     maxHeight: '80%',
+  },
+  fill: {
+    flex: 1,
   },
   blank: {
     flex: 1,

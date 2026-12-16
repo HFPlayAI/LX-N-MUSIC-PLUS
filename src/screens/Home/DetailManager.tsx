@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react'
-import { View, StyleSheet } from 'react-native'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { View, StyleSheet, type LayoutChangeEvent } from 'react-native'
 
 import { useHomeDetailStack, useBgPic } from '@/store/common/hook'
 import { usePlayerMusicInfo } from '@/store/player/hook'
@@ -10,6 +10,7 @@ import { ListInfoContext } from '@/screens/SonglistDetail/state'
 import MusicList, { type MusicListType } from '@/screens/SonglistDetail/MusicList'
 import ArtistDetail from '@/screens/ArtistDetail'
 import AlbumDetail from '@/screens/AlbumDetail'
+import PageBackground from '@/components/common/PageBackground'
 import { createStyle } from '@/utils/tools'
 import { type ListInfoItem } from '@/store/songlist/state'
 import { type DetailHostType } from '@/store/common/state'
@@ -47,10 +48,18 @@ export default ({ host, onBack }: {
 }) => {
   const stack = useHomeDetailStack(host)
   const theme = useTheme()
-  // 动态背景开启或高亮玻璃主题时详情层要透明，否则会把整页封面背景盖成纯黑
   const bgPic = useBgPic()
   const showCoverBg = !!bgPic || theme.id == 'highlight_glass'
-  const detailBg = showCoverBg ? 'transparent' : theme['c-main-background']
+  const containerRef = useRef<View>(null)
+  const [offset, setOffset] = useState({ x: 0, y: 0 })
+
+  const handleLayout = useCallback((e: LayoutChangeEvent) => {
+    requestAnimationFrame(() => {
+      containerRef.current?.measureInWindow((x, y) => {
+        setOffset(prev => prev.x == x && prev.y == y ? prev : { x, y })
+      })
+    })
+  }, [])
 
   const handleBack = useCallback(() => {
     if (onBack) onBack()
@@ -67,28 +76,36 @@ export default ({ host, onBack }: {
   const top = stack[stack.length - 1]
   if (!top) return null
 
+  let detail: JSX.Element
   switch (top.type) {
     case 'songlist':
-      return (
-        <View style={{ ...styles.container, backgroundColor: detailBg }} key={top.id}>
-          <SonglistEntry info={top.info} host={host} onBack={handleBack} />
-        </View>
-      )
+      detail = <SonglistEntry info={top.info} host={host} onBack={handleBack} />
+      break
     case 'artist':
-      return (
-        <View style={{ ...styles.container, backgroundColor: detailBg }} key={top.id}>
-          <ArtistDetail info={top.info} embed host={host} onBack={handleBack} />
-        </View>
-      )
+      detail = <ArtistDetail info={top.info} embed host={host} onBack={handleBack} />
+      break
     case 'album':
-      return (
-        <View style={{ ...styles.container, backgroundColor: detailBg }} key={top.id}>
-          <AlbumDetail info={top.info} embed host={host} onBack={handleBack} />
-        </View>
-      )
+      detail = <AlbumDetail info={top.info} embed host={host} onBack={handleBack} />
+      break
     default:
       return null
   }
+
+  if (showCoverBg) {
+    return (
+      <View ref={containerRef} style={styles.container} onLayout={handleLayout}>
+        <PageBackground offsetX={offset.x} offsetY={offset.y}>
+          {detail}
+        </PageBackground>
+      </View>
+    )
+  }
+
+  return (
+    <View style={{ ...styles.container, backgroundColor: theme['c-main-background'] }}>
+      {detail}
+    </View>
+  )
 }
 
 const styles = createStyle({

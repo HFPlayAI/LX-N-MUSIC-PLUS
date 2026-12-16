@@ -18,7 +18,7 @@ const BLUR_RADIUS = 40
 const OPACITY = 0.35
 
 interface Props {
-  children: React.ReactNode
+  children?: React.ReactNode
   style?: StyleProp<ViewStyle>
 }
 
@@ -62,7 +62,7 @@ export default memo(({ children, style }: Props) => {
             )
           : null
       }
-      <View style={styles.content}>{children}</View>
+      <View style={styles.content}>{children ?? null}</View>
     </View>
   )
 })
