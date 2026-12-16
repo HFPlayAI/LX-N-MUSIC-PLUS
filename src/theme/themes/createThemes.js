@@ -6,6 +6,24 @@ const { createThemeColors } = require('./utils')
 
 const defaultThemes = [
   {
+    id: 'highlight_glass',
+    name: '高亮玻璃',
+    isDark: true,
+    config: {
+      primary: 'rgb(224, 162, 108)',
+      font: 'rgb(255, 255, 255)',
+      'c-app-background': 'rgba(16, 13, 20, 0.55)',
+      'c-main-background': 'rgba(14, 12, 18, 0.42)',
+      'bg-image': 'highlight_glass.jpg',
+      'bg-image-position': 'center',
+      'bg-image-size': 'cover',
+
+      'c-badge-primary': 'var(c-primary)',
+      'c-badge-secondary': '#e8b66a',
+      'c-badge-tertiary': '#d47564',
+    },
+  },
+  {
     id: 'green',
     name: '绿意盎然',
     isDark: false,
