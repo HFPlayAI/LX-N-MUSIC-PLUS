@@ -10,8 +10,22 @@ public final class VoicePendingStore {
   private static final String KEY = "command";
 
   private static String sPending = null;
+  private static boolean sListenerReady = false;
 
   private VoicePendingStore() {}
+
+  public static synchronized boolean isListenerReady() {
+    return sListenerReady;
+  }
+
+  public static synchronized void setListenerReady(boolean ready) {
+    sListenerReady = ready;
+  }
+
+  public static synchronized String markListenerReadyAndConsume(Context context) {
+    sListenerReady = true;
+    return consume(context);
+  }
 
   public static synchronized void save(Context context, String type, String keyword, String artist,
                                        String playerAction) {

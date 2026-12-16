@@ -157,11 +157,18 @@ public class VoiceReceiver extends BroadcastReceiver {
             + (playerAction == null ? "" : " 指令=" + playerAction));
     String keywordValue = keyword == null ? null : truncate(keyword, 200);
     String artistValue = artist == null ? null : truncate(artist, 200);
-    if (TYPE_SEARCH_PLAY.equals(type) || TYPE_PLAYER.equals(type) || TYPE_CONTINUE_PLAY.equals(type) || TYPE_PLAY_FAVORITE.equals(type)) {
-      VoicePendingStore.save(context, type, keywordValue, artistValue, playerAction);
-    }
+    boolean shouldPersist = TYPE_SEARCH_PLAY.equals(type) || TYPE_PLAYER.equals(type)
+            || TYPE_CONTINUE_PLAY.equals(type) || TYPE_PLAY_FAVORITE.equals(type);
     ReactContext reactContext = getReactContext(context);
-    if (reactContext != null && reactContext.hasActiveReactInstance()) {
+    boolean deliverDirectly = false;
+    synchronized (VoicePendingStore.class) {
+      if (VoicePendingStore.isListenerReady() && reactContext != null && reactContext.hasActiveReactInstance()) {
+        deliverDirectly = true;
+      } else if (shouldPersist) {
+        VoicePendingStore.save(context, type, keywordValue, artistValue, playerAction);
+      }
+    }
+    if (deliverDirectly) {
       WritableMap params = Arguments.createMap();
       params.putString("type", type);
       if (keywordValue != null) params.putString("keyword", keywordValue);
@@ -171,8 +178,8 @@ public class VoiceReceiver extends BroadcastReceiver {
       VoiceDebugLog.append(context, "已发JS", "指令已通过 voice-command 事件交给 JS 处理");
       return;
     }
-    // RN 未就绪：拉起 App，指令已存 pending，App 起来后由 JS 消费执行
-    VoiceDebugLog.append(context, "冷启动", "RN 未就绪，拉起 App 并通过 pending 补偿");
+    // RN 或 JS 语音监听未就绪：拉起 App，指令已存 pending，App 起来后由 JS 消费执行
+    VoiceDebugLog.append(context, "冷启动", "RN/JS 未就绪，拉起 App 并通过 pending 补偿");
     launchApp(context);
   }
 

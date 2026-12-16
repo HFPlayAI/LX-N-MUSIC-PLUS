@@ -20,6 +20,25 @@ export const consumePendingCommand = async(): Promise<VoiceCommandParams | null>
   }
 }
 
+export const markVoiceListenerReady = async(): Promise<VoiceCommandParams | null> => {
+  try {
+    const data: string | null = await VoiceModule.markListenerReady()
+    if (!data) return null
+    return JSON.parse(data) as VoiceCommandParams
+  } catch (err: any) {
+    console.log('markVoiceListenerReady error:', err?.message)
+    return null
+  }
+}
+
+export const setVoiceListenerReady = (ready: boolean) => {
+  try {
+    VoiceModule.setListenerReady(ready)
+  } catch (err: any) {
+    console.log('setVoiceListenerReady error:', err?.message)
+  }
+}
+
 export const clearPendingCommand = () => {
   try {
     VoiceModule.clearPendingCommand()

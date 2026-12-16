@@ -7,6 +7,7 @@ import { isTempId, isEmpty } from './utils'
 import { exitApp } from '@/core/common'
 import { getCurrentTrack, getCurrentTrackId } from './playList'
 import { pause, play, playNext, playPrev } from '@/core/player/player'
+import { allowSkipAction } from '@/core/player/skipGuard'
 import { handleTrackChanged, handleQueueEnded } from '@/core/wyScrobble'
 import { reportVoiceState } from '@/utils/nativeModules/voice'
 
@@ -54,11 +55,13 @@ const registerPlaybackService = async() => {
 
   TrackPlayer.addEventListener(TPEvent.RemoteNext, () => {
     // console.log('remote-next')
+    if (!allowSkipAction('next')) return
     void playNext()
   })
 
   TrackPlayer.addEventListener(TPEvent.RemotePrevious, () => {
     // console.log('remote-previous')
+    if (!allowSkipAction('prev')) return
     void playPrev()
   })
 

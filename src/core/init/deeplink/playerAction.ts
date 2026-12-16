@@ -1,4 +1,5 @@
 import { collectMusic, dislikeMusic, pause, play, playNext, playPrev, togglePlay, uncollectMusic } from '@/core/player/player'
+import { allowSkipAction } from '@/core/player/skipGuard'
 
 export type PlayerAction = 'play' | 'pause' | 'skipNext' | 'skipPrev' | 'togglePlay' | 'collect' | 'uncollect' | 'dislike'
 
@@ -11,10 +12,10 @@ export const handlePlayerAction = async(action: PlayerAction) => {
       void pause()
       break
     case 'skipNext':
-      void playNext()
+      if (allowSkipAction('next')) void playNext()
       break
     case 'skipPrev':
-      void playPrev()
+      if (allowSkipAction('prev')) void playPrev()
       break
     case 'togglePlay':
       togglePlay()

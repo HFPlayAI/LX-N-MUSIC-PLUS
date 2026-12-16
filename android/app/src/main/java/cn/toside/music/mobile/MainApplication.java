@@ -19,6 +19,7 @@ import cn.toside.music.mobile.lyric.LyricPackage;
 import cn.toside.music.mobile.userApi.UserApiPackage;
 import cn.toside.music.mobile.utils.UtilsPackage;
 import cn.toside.music.mobile.voice.VoicePackage;
+import cn.toside.music.mobile.voice.VoicePendingStore;
 import cn.toside.music.mobile.voice.VoiceRegistrar;
 import cn.toside.music.mobile.voice.VoiceWakeReceiver;
 
@@ -70,6 +71,8 @@ public class MainApplication extends NavigationApplication {
   @Override
   public void onCreate() {
     super.onCreate();
+    // 上次进程可能残留未消费的语音指令，新进程启动时先丢弃，避免冷启动重放旧点歌
+    VoicePendingStore.clear(this);
 
     // 比亚迪小迪 / 车机语音：注册为音乐类应用，并定时维持注册状态
     VoiceRegistrar.register(this);

@@ -28,6 +28,20 @@ public class VoiceModule extends ReactContextBaseJavaModule {
   }
 
   @ReactMethod
+  public void markListenerReady(Promise promise) {
+    try {
+      promise.resolve(VoicePendingStore.markListenerReadyAndConsume(getReactApplicationContext()));
+    } catch (Exception e) {
+      promise.reject(e);
+    }
+  }
+
+  @ReactMethod
+  public void setListenerReady(boolean ready) {
+    VoicePendingStore.setListenerReady(ready);
+  }
+
+  @ReactMethod
   public void clearPendingCommand() {
     VoicePendingStore.clear(getReactApplicationContext());
   }

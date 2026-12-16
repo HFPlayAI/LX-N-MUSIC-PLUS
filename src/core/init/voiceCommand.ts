@@ -6,7 +6,7 @@ import { getList } from '@/core/player/playInfo'
 import { LIST_IDS } from '@/config/constant'
 import { handleMusicAction } from './deeplink/musicAction'
 import { handlePlayerAction, type PlayerAction } from './deeplink/playerAction'
-import { consumePendingCommand, clearPendingCommand, setVoiceTipEnabled, reregisterVoice, reportVoiceDebug, type VoiceCommandParams } from '@/utils/nativeModules/voice'
+import { markVoiceListenerReady, setVoiceListenerReady, clearPendingCommand, setVoiceTipEnabled, reregisterVoice, reportVoiceDebug, type VoiceCommandParams } from '@/utils/nativeModules/voice'
 import settingState from '@/store/setting/state'
 
 const EVENT_NAME = 'voice-command'
@@ -55,6 +55,7 @@ const recoverPlayer = async() => {
 }
 
 const handleVoiceCommand = async(params: VoiceCommandParams, isRetry = false) => {
+  if (!isRetry) clearPendingCommand()
   if (!isRetry && params.type === 'searchPlay') {
     const name = (params.keyword ?? '').trim() || (params.artist ?? '').trim()
     if (name && isDuplicateSearch(`searchPlay|${name}`)) {
@@ -64,7 +65,6 @@ const handleVoiceCommand = async(params: VoiceCommandParams, isRetry = false) =>
   }
   if (!isRetry) console.log('voice-command', params)
   reportVoiceDebug('JS收到', `type=${params.type}${params.keyword ? ` 关键词=${params.keyword}` : ''}${params.artist ? ` 歌手=${params.artist}` : ''}`)
-  clearPendingCommand()
   try {
     switch (params.type) {
       case 'searchPlay': {
@@ -128,9 +128,10 @@ export const initVoiceCommand = async() => {
   AppState.addEventListener('change', state => {
     if (state === 'active') reregisterVoice()
   })
-  const pending = await consumePendingCommand()
+  const pending = await markVoiceListenerReady()
   if (pending) void handleVoiceCommand(pending)
   return () => {
+    setVoiceListenerReady(false)
     subscription.remove()
   }
 }
