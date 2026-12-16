@@ -44,6 +44,10 @@ export class StateEvent extends Event {
     this.emit('bgPicUpdated', bgPic)
   }
 
+  bgPicPendingUpdated(pending: CommonState['bgPicPending']) {
+    this.emit('bgPicPendingUpdated', pending)
+  }
+
   playerMusicInfoChanged(musicInfo: PlayerState['musicInfo']) {
     this.emit('playerMusicInfoChanged', musicInfo)
   }

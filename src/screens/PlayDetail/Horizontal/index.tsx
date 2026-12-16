@@ -7,7 +7,6 @@ import MoreBtn from './MoreBtn'
 import Header from './components/Header'
 import { setComponentId } from '@/core/common'
 import { COMPONENT_IDS } from '@/config/constant'
-import PageContent from '@/components/PageContent'
 import commonState, { type InitState as CommonState } from '@/store/common/state'
 
 import Pic from './Pic'
@@ -58,7 +57,7 @@ export default memo(({ componentId }: { componentId: string }) => {
   }, [])
 
   return (
-    <PageContent>
+    <>
       <StatusBar />
       <View style={styles.contentWrap}>
         <View style={hasDetail ? styles.hidden : styles.fill}>
@@ -84,7 +83,7 @@ export default memo(({ componentId }: { componentId: string }) => {
         <DetailManager host="playDetail" />
       </View>
       {hasDetail ? <PlayerBar disableNavigate /> : null}
-    </PageContent>
+    </>
   )
 })
 

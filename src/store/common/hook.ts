@@ -129,6 +129,19 @@ export const useBgPic = () => {
   return value
 }
 
+export const useBgPicPending = () => {
+  const [value, update] = useState(state.bgPicPending)
+
+  useEffect(() => {
+    global.state_event.on('bgPicPendingUpdated', update)
+    return () => {
+      global.state_event.off('bgPicPendingUpdated', update)
+    }
+  }, [])
+
+  return value
+}
+
 
 export const useSourceNames = () => {
   const [value, update] = useState(state.sourceNames)

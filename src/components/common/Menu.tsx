@@ -8,6 +8,7 @@ import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import Text from './Text'
 import { scaleSizeH, scaleSizeW } from '@/utils/pixelRatio'
+import DynamicBackground from './DynamicBackground'
 
 const menuItemHeight = scaleSizeH(40)
 const menuItemWidth = scaleSizeW(100)
@@ -33,6 +34,7 @@ const styles = createStyle({
     borderRadius: 2,
     backgroundColor: 'white',
     elevation: 3,
+    overflow: 'hidden',
   },
   menuItem: {
     paddingLeft: 10,
@@ -128,7 +130,8 @@ const Menu = ({
   // console.log(menuItemStyle)
   return (
     <View style={{ ...styles.menu, ...menuStyle, backgroundColor: theme['c-content-background'] }} onStartShouldSetResponder={() => true}>
-      <Animated.ScrollView keyboardShouldPersistTaps={'always'}>
+      <DynamicBackground style={{ flex: 1 }}>
+        <Animated.ScrollView keyboardShouldPersistTaps={'always'}>
         {
           menus.map((menu, index) => (
             menu.disabled
@@ -162,7 +165,8 @@ const Menu = ({
 
           ))
         }
-      </Animated.ScrollView>
+        </Animated.ScrollView>
+      </DynamicBackground>
     </View>
   )
 }

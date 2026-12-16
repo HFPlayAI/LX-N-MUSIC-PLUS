@@ -112,3 +112,7 @@ export const requestStoragePermission = async() => {
 export const setBgPic = (pic: string | null) => {
   commonActions.setBgPic(pic)
 }
+
+export const setBgPicPending = (pending: CommonStateType['bgPicPending']) => {
+  commonActions.setBgPicPending(pending)
+}

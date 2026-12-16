@@ -7,6 +7,7 @@ import DrawerLayoutFixed, { type DrawerLayoutFixedType } from '@/components/comm
 import { COMPONENT_IDS } from '@/config/constant'
 import { scaleSizeW } from '@/utils/pixelRatio'
 import type { InitState as CommonState } from '@/store/common/state'
+import DynamicBackground from '@/components/common/DynamicBackground'
 
 const MAX_WIDTH = scaleSizeW(400)
 
@@ -49,7 +50,11 @@ export default () => {
     }
   }, [])
 
-  const navigationView = () => <MyList />
+  const navigationView = () => (
+    <DynamicBackground style={{ flex: 1, backgroundColor: theme['c-content-background'] }}>
+      <MyList />
+    </DynamicBackground>
+  )
   // console.log('render drawer content')
 
   return (

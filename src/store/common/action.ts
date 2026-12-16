@@ -47,6 +47,10 @@ export default {
     state.bgPic = pic
     global.state_event.bgPicUpdated(pic)
   },
+  setBgPicPending(pending: InitState['bgPicPending']) {
+    state.bgPicPending = pending
+    global.state_event.bgPicPendingUpdated(pending)
+  },
   setSourceNames(names: InitState['sourceNames']) {
     state.sourceNames = names
     global.state_event.sourceNamesUpdated(names)

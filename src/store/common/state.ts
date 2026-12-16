@@ -19,6 +19,7 @@ export interface InitState {
   lastNavActiveId: NAV_ID_Type
   sourceNames: Record<LX.OnlineSource | 'all', string>
   bgPic: string | null
+  bgPicPending: { url: string, token: number } | null
   // 各宿主各自的详情栈（互不干扰）
   detailStacks: Record<DetailHostType, HomeDetailStackItem[]>
   // 兼容旧引用：主窗口栈的快捷方式在 action 中维护
@@ -35,6 +36,7 @@ const state: InitState = {
   lastNavActiveId: 'nav_search',
   sourceNames: initData as InitState['sourceNames'],
   bgPic: null,
+  bgPicPending: null,
   detailStacks: { home: [], playDetail: [] },
   homeDetailStack: [],
 }

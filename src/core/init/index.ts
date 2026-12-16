@@ -61,7 +61,7 @@ export default async() => {
   bootLog('Voice command inited.')
   await dataInit(setting)
   bootLog('Data inited.')
-  await initCommonState(setting)
+  await initCommonState()
   bootLog('Common State inited.')
 
   void initSync(setting)
