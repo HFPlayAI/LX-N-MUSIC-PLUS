@@ -31,53 +31,67 @@ export default memo(({ children, style, offsetX = 0, offsetY = 0 }: Props) => {
   const dynamicBg = useSettingValue('theme.dynamicBg')
   const screen = Dimensions.get('screen')
   const isHighlightGlass = theme.id == 'highlight_glass'
-  const showCoverBg = !!bgPic && (dynamicBg || isHighlightGlass)
 
-  const background = useMemo(() => (
-    <>
-      <ImageBackground
-        style={{
-          position: 'absolute',
-          left: -offsetX,
-          top: -offsetY,
-          width: screen.width,
-          height: screen.height,
-        }}
-        source={theme['bg-image']}
-        resizeMode="cover"
-      />
-      <View
-        pointerEvents="none"
-        style={{
-          position: 'absolute',
-          left: -offsetX,
-          top: -offsetY,
-          width: screen.width,
-          height: screen.height,
-          backgroundColor: theme['c-main-background'],
-        }}
-      />
-      {
-        showCoverBg
-          ? (
-              <Image
-                source={{ uri: bgPic, headers: defaultHeaders }}
-                style={{
-                  position: 'absolute',
-                  left: -offsetX - EXPAND_SIZE,
-                  top: -offsetY - EXPAND_SIZE,
-                  width: screen.width + EXPAND_SIZE * 2,
-                  height: screen.height + EXPAND_SIZE * 2,
-                  opacity: OPACITY,
-                }}
-                blurRadius={BLUR_RADIUS}
-                resizeMode="cover"
-              />
-            )
-          : null
-      }
-    </>
-  ), [bgPic, offsetX, offsetY, screen.height, screen.width, showCoverBg, theme])
+  const background = useMemo(() => {
+    const showDynamicBg = dynamicBg && !!bgPic
+    const showStaticBg = isHighlightGlass && !dynamicBg && !!theme['bg-image']
+    const showCoverBg = showDynamicBg || showStaticBg
+    const showThemeBg = !isHighlightGlass
+    const coverSource = showDynamicBg
+      ? { uri: bgPic, headers: defaultHeaders }
+      : showStaticBg ? theme['bg-image'] : null
+    return (
+      <>
+        {
+          showThemeBg
+            ? (
+                <ImageBackground
+                  style={{
+                    position: 'absolute',
+                    left: -offsetX,
+                    top: -offsetY,
+                    width: screen.width,
+                    height: screen.height,
+                  }}
+                  source={theme['bg-image']}
+                  resizeMode="cover"
+                />
+              )
+            : null
+        }
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: -offsetX,
+            top: -offsetY,
+            width: screen.width,
+            height: screen.height,
+            backgroundColor: theme['c-main-background'],
+          }}
+        />
+        {
+          showCoverBg && coverSource
+            ? (
+                <Image
+                  source={coverSource}
+                  style={{
+                    position: 'absolute',
+                    left: -offsetX - EXPAND_SIZE,
+                    top: -offsetY - EXPAND_SIZE,
+                    width: screen.width + EXPAND_SIZE * 2,
+                    height: screen.height + EXPAND_SIZE * 2,
+                    opacity: OPACITY,
+                  }}
+                  blurRadius={BLUR_RADIUS}
+                  resizeMode="cover"
+                />
+              )
+            : null
+        }
+      </>
+    )
+  }, [bgPic, dynamicBg, isHighlightGlass, offsetX, offsetY, screen.height, screen.width, theme])
 
   return (
     <View style={[styles.container, { backgroundColor: theme['c-content-background'] }, style]}>

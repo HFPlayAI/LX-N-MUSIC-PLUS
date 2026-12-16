@@ -2,7 +2,6 @@ import { memo } from 'react'
 import { Image, StyleSheet, View } from 'react-native'
 import { useBgPicPending } from '@/store/common/hook'
 import { useSettingValue } from '@/store/setting/hook'
-import { useTheme } from '@/store/theme/hook'
 import { handleBgPicError, handleBgPicLoad } from '@/core/dynamicBg'
 import { defaultHeaders } from './Image'
 
@@ -10,9 +9,8 @@ import { defaultHeaders } from './Image'
 export default memo(() => {
   const pending = useBgPicPending()
   const dynamicBg = useSettingValue('theme.dynamicBg')
-  const theme = useTheme()
 
-  if ((!dynamicBg && theme.id != 'highlight_glass') || !pending) return null
+  if (!dynamicBg || !pending) return null
   const { url, token } = pending
 
   return (

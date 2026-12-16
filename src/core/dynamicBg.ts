@@ -1,6 +1,5 @@
 import playerState from '@/store/player/state'
 import settingState from '@/store/setting/state'
-import themeState from '@/store/theme/state'
 import commonState from '@/store/common/state'
 import { setBgPic, setBgPicPending } from '@/core/common'
 
@@ -16,8 +15,6 @@ let currentSongId: string | null = null
 let currentPic: string | null = null
 let requestToken = 0
 let emptyTimer: ReturnType<typeof setTimeout> | null = null
-
-const shouldUseCoverBg = () => settingState.setting['theme.dynamicBg'] || themeState.theme.id == 'highlight_glass'
 
 const formatUri = <T extends string | null>(url: T) => {
   return (typeof url == 'string' && url.startsWith('/')) ? `file://${url}` : url
@@ -56,7 +53,7 @@ const startEmptyTimer = (songId: string) => {
   emptyTimer = setTimeout(() => {
     emptyTimer = null
     if (token != requestToken) return
-    if (!shouldUseCoverBg()) return
+    if (!settingState.setting['theme.dynamicBg']) return
     if (currentSongId != songId) return
     if (currentPic && currentPic != playerState.loadErrorPicUrl) return
     setBgPic(null)
@@ -71,7 +68,7 @@ const handleMusicInfo = (musicInfo: typeof playerState.musicInfo) => {
   currentSongId = songId
   currentPic = pic
 
-  if (!shouldUseCoverBg()) return
+  if (!settingState.setting['theme.dynamicBg']) return
   if (!songId) {
     clearBg()
     return
@@ -94,7 +91,7 @@ const handleMusicInfo = (musicInfo: typeof playerState.musicInfo) => {
 }
 
 export const handleBgPicLoad = (url: string, token: number) => {
-  if (!shouldUseCoverBg()) return
+  if (!settingState.setting['theme.dynamicBg']) return
   if (token != requestToken) return
   const pending = commonState.bgPicPending
   if (!pending || pending.url != url || pending.token != token) return
@@ -109,12 +106,10 @@ export const handleBgPicError = (url: string, token: number) => {
   clearBg()
 }
 
-const syncCoverBg = () => {
-  cancelEmptyTimer()
-  requestToken++
-  if (commonState.bgPicPending) setBgPicPending(null)
-  if (!shouldUseCoverBg()) {
-    if (commonState.bgPic != null) setBgPic(null)
+const handleConfigUpdated: typeof global.state_event.configUpdated = (keys, setting) => {
+  if (!keys.includes('theme.dynamicBg')) return
+  if (!setting['theme.dynamicBg']) {
+    clearBg()
     currentSongId = playerState.musicInfo.id ?? null
     currentPic = playerState.musicInfo.pic ?? null
     return
@@ -124,18 +119,8 @@ const syncCoverBg = () => {
   handleMusicInfo(playerState.musicInfo)
 }
 
-const handleConfigUpdated: typeof global.state_event.configUpdated = (keys, setting) => {
-  if (!keys.includes('theme.dynamicBg')) return
-  syncCoverBg()
-}
-
-const handleThemeUpdated = () => {
-  syncCoverBg()
-}
-
 export default () => {
-  if (shouldUseCoverBg()) handleMusicInfo(playerState.musicInfo)
+  if (settingState.setting['theme.dynamicBg']) handleMusicInfo(playerState.musicInfo)
   global.state_event.on('playerMusicInfoChanged', handleMusicInfo)
   global.state_event.on('configUpdated', handleConfigUpdated)
-  global.state_event.on('themeUpdated', handleThemeUpdated)
 }

@@ -33,15 +33,21 @@ export default memo(({ children, style }: Props) => {
     setSize(prev => prev.width == width && prev.height == height ? prev : { width, height })
   }, [])
 
-  const showBg = (dynamicBg || theme.id == 'highlight_glass') && !!bgPic && size.width > 0 && size.height > 0
+  const isHighlightGlass = theme.id == 'highlight_glass'
+  const showDynamicBg = dynamicBg && !!bgPic
+  const showStaticBg = isHighlightGlass && !dynamicBg && !!theme['bg-image']
+  const showBg = (showDynamicBg || showStaticBg) && size.width > 0 && size.height > 0
+  const bgSource = showDynamicBg
+    ? { uri: bgPic, headers: defaultHeaders }
+    : showStaticBg ? theme['bg-image'] : null
 
   return (
     <View style={[styles.container, style]} onLayout={handleLayout}>
       {
-        showBg
+        showBg && bgSource
           ? (
               <Image
-                source={{ uri: bgPic, headers: defaultHeaders }}
+                source={bgSource}
                 style={{
                   position: 'absolute',
                   left: -EXPAND_SIZE,

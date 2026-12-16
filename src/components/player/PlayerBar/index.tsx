@@ -29,7 +29,7 @@ export default memo(({ isHome = false, disableNavigate = false }: { isHome?: boo
   const showDynamicBg = dynamicBg && !!bgPic
 
   const playerComponent = useMemo(() => (
-    <View style={{ ...styles.container, backgroundColor: showDynamicBg ? 'transparent' : theme['c-content-background'], borderTopColor: theme['c-border-background'] }}>
+    <View style={{ ...styles.container, backgroundColor: showDynamicBg || theme.id == 'highlight_glass' ? 'transparent' : theme['c-content-background'], borderTopColor: theme['c-border-background'] }}>
       <Pic isHome={isHome} disableNavigate={disableNavigate} />
       <View style={styles.center}>
         <Title isHome={isHome} disableNavigate={disableNavigate} />
