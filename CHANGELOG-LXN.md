@@ -3,6 +3,9 @@
 > 本文件只记录本分支相对上游 [lyswhut/lx-music-mobile](https://github.com/lyswhut/lx-music-mobile) v1.9.2 的改动；上游完整历史见 [`CHANGELOG.md`](./CHANGELOG.md)。
 > 括号中的数字为 Android `versionCode`，实际 arm64-v8a 版本号为 `versionCode × 1000 + 3`。
 
+## v1.10.4（147）
+- 修复「我的列表」抽屉方向未实时跟随设置的问题，抽屉弹出方向改为订阅 `common.drawerLayoutPosition`，切换左侧/右侧后立即生效。
+
 ## v1.10.3（146）
 - 「黑灯瞎火」主题移除自带月亮图案背景，改为主题同色纯色背景。
 - 修复「我的列表」抽屉动态背景突兀：抽屉不再按自身尺寸重新裁切、模糊封面，改为复用首页的主题底色、主遮罩与全屏动态封面，并按屏幕坐标对齐裁剪，使抽屉与主界面背景连续一致。

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { type LayoutChangeEvent, View } from 'react-native'
-import settingState from '@/store/setting/state'
+import { useSettingValue } from '@/store/setting/hook'
 import MusicList from './MusicList'
 import MyList from './MyList'
 import { useTheme } from '@/store/theme/hook'
@@ -18,7 +18,7 @@ export default () => {
   const containerRef = useRef<View>(null)
   const theme = useTheme()
   const [container, setContainer] = useState({ x: 0, y: 0, width: 0 })
-  const drawerPosition = settingState.setting['common.drawerLayoutPosition']
+  const drawerPosition = useSettingValue('common.drawerLayoutPosition')
 
   const handleLayout = useCallback((e: LayoutChangeEvent) => {
     const width = e.nativeEvent.layout.width
