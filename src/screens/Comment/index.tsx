@@ -38,38 +38,6 @@ const HeaderItem = ({ id, label, isActive, onPress }: {
   return components
 }
 
-const HotCommentPage = memo(({ activeId, musicInfo, onUpdateTotal }: {
-  activeId: ActiveId
-  musicInfo: LX.Music.MusicInfoOnline
-  onUpdateTotal: (total: number) => void
-}) => {
-  const initedRef = useRef(false)
-  const comment = useMemo(() => <CommentHot musicInfo={musicInfo} onUpdateTotal={onUpdateTotal} />, [musicInfo, onUpdateTotal])
-  switch (activeId) {
-    case 'hot':
-      if (!initedRef.current) initedRef.current = true
-      return comment
-    default:
-      return initedRef.current ? comment : null
-  }
-})
-
-const NewCommentPage = memo(({ activeId, musicInfo, onUpdateTotal }: {
-  activeId: ActiveId
-  musicInfo: LX.Music.MusicInfoOnline
-  onUpdateTotal: (total: number) => void
-}) => {
-  const initedRef = useRef(false)
-  const comment = useMemo(() => <CommentNew musicInfo={musicInfo} onUpdateTotal={onUpdateTotal} />, [musicInfo, onUpdateTotal])
-  switch (activeId) {
-    case 'new':
-      if (!initedRef.current) initedRef.current = true
-      return comment
-    default:
-      return initedRef.current ? comment : null
-  }
-})
-
 const TABS = [
   'hot',
   'new',
@@ -160,10 +128,10 @@ export default memo(({ componentId }: {
           style={styles.pagerView}
         >
           <View collapsable={false} style={styles.pageStyle}>
-            <HotCommentPage key={`hot-${commentRefreshKey}`} activeId={activeId} musicInfo={musicInfo as LX.Music.MusicInfoOnline} onUpdateTotal={setHotTotal} />
+            <CommentHot key={`hot-${commentRefreshKey}`} musicInfo={musicInfo as LX.Music.MusicInfoOnline} onUpdateTotal={setHotTotal} />
           </View>
           <View collapsable={false} style={styles.pageStyle}>
-            <NewCommentPage key={`new-${commentRefreshKey}`} activeId={activeId} musicInfo={musicInfo as LX.Music.MusicInfoOnline} onUpdateTotal={setNewTotal} />
+            <CommentNew key={`new-${commentRefreshKey}`} musicInfo={musicInfo as LX.Music.MusicInfoOnline} onUpdateTotal={setNewTotal} />
           </View>
         </PagerView>
         {
