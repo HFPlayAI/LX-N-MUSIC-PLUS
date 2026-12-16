@@ -30,29 +30,22 @@ export default memo(({ children, style, offsetX = 0, offsetY = 0 }: Props) => {
   const bgPic = useBgPic()
   const dynamicBg = useSettingValue('theme.dynamicBg')
   const screen = Dimensions.get('screen')
-  const showDynamicBg = dynamicBg && !!bgPic
   const isHighlightGlass = theme.id == 'highlight_glass'
-  const showThemeBg = !(showDynamicBg && isHighlightGlass)
+  const showCoverBg = !!bgPic && (dynamicBg || isHighlightGlass)
 
   const background = useMemo(() => (
     <>
-      {
-        showThemeBg
-          ? (
-              <ImageBackground
-                style={{
-                  position: 'absolute',
-                  left: -offsetX,
-                  top: -offsetY,
-                  width: screen.width,
-                  height: screen.height,
-                }}
-                source={theme['bg-image']}
-                resizeMode="cover"
-              />
-            )
-          : null
-      }
+      <ImageBackground
+        style={{
+          position: 'absolute',
+          left: -offsetX,
+          top: -offsetY,
+          width: screen.width,
+          height: screen.height,
+        }}
+        source={theme['bg-image']}
+        resizeMode="cover"
+      />
       <View
         pointerEvents="none"
         style={{
@@ -61,11 +54,11 @@ export default memo(({ children, style, offsetX = 0, offsetY = 0 }: Props) => {
           top: -offsetY,
           width: screen.width,
           height: screen.height,
-          backgroundColor: showDynamicBg && isHighlightGlass ? 'rgba(14, 13, 18, 0.92)' : theme['c-main-background'],
+          backgroundColor: theme['c-main-background'],
         }}
       />
       {
-        showDynamicBg
+        showCoverBg
           ? (
               <Image
                 source={{ uri: bgPic, headers: defaultHeaders }}
@@ -84,7 +77,7 @@ export default memo(({ children, style, offsetX = 0, offsetY = 0 }: Props) => {
           : null
       }
     </>
-  ), [bgPic, isHighlightGlass, offsetX, offsetY, screen.height, screen.width, showDynamicBg, showThemeBg, theme])
+  ), [bgPic, offsetX, offsetY, screen.height, screen.width, showCoverBg, theme])
 
   return (
     <View style={[styles.container, { backgroundColor: theme['c-content-background'] }, style]}>

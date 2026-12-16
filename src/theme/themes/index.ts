@@ -8,7 +8,6 @@ import { privateStorageDirectoryPath } from '@/utils/fs'
 import { type ImageSourcePropType } from 'react-native'
 
 export const BG_IMAGES = {
-  'highlight_glass.jpg': require('./images/highlight_glass.jpg') as ImageSourcePropType,
   'china_ink.jpg': require('./images/china_ink.jpg') as ImageSourcePropType,
   'jqbg.jpg': require('./images/jqbg.jpg') as ImageSourcePropType,
   'landingMoon.png': require('./images/landingMoon2.png') as ImageSourcePropType,
@@ -58,9 +57,7 @@ export const buildActiveThemeColors = (theme: LX.Theme): LX.ActiveTheme => {
   } else {
     const extInfo = (theme as LocalTheme).config.extInfo
     if (extInfo['bg-image']) {
-      if (!theme.isDark || !settingState.setting['theme.hideBgDark'] || theme.id == 'highlight_glass') {
-        bgImg = BG_IMAGES[extInfo['bg-image']]
-      }
+      if (!theme.isDark || !settingState.setting['theme.hideBgDark']) bgImg = BG_IMAGES[extInfo['bg-image']]
     }
   }
 

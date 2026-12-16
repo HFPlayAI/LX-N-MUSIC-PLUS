@@ -9,6 +9,7 @@ import {
 } from 'react-native'
 import { useBgPic } from '@/store/common/hook'
 import { useSettingValue } from '@/store/setting/hook'
+import { useTheme } from '@/store/theme/hook'
 import { defaultHeaders } from './Image'
 
 // 对齐桌面端 #dynamic-bg：扩边 40、模糊 40、透明度 0.35
@@ -24,6 +25,7 @@ interface Props {
 export default memo(({ children, style }: Props) => {
   const bgPic = useBgPic()
   const dynamicBg = useSettingValue('theme.dynamicBg')
+  const theme = useTheme()
   const [size, setSize] = useState({ width: 0, height: 0 })
 
   const handleLayout = useCallback((e: LayoutChangeEvent) => {
@@ -31,7 +33,7 @@ export default memo(({ children, style }: Props) => {
     setSize(prev => prev.width == width && prev.height == height ? prev : { width, height })
   }, [])
 
-  const showBg = dynamicBg && !!bgPic && size.width > 0 && size.height > 0
+  const showBg = (dynamicBg || theme.id == 'highlight_glass') && !!bgPic && size.width > 0 && size.height > 0
 
   return (
     <View style={[styles.container, style]} onLayout={handleLayout}>

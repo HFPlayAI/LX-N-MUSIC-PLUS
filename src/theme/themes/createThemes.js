@@ -10,11 +10,11 @@ const defaultThemes = [
     name: '高亮玻璃',
     isDark: true,
     config: {
-      primary: 'rgb(224, 162, 108)',
+      primary: 'rgb(190, 190, 190)',
       font: 'rgb(255, 255, 255)',
-      'c-app-background': 'rgba(16, 13, 20, 0.55)',
-      'c-main-background': 'rgba(14, 12, 18, 0.42)',
-      'bg-image': 'highlight_glass.jpg',
+      'c-app-background': 'rgba(0, 0, 0, 0)',
+      'c-main-background': 'rgba(19, 19, 19, 0.95)',
+      'bg-image': '',
       'bg-image-position': 'center',
       'bg-image-size': 'cover',
 
