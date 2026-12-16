@@ -9,11 +9,13 @@ import { useAssertApiSupport } from '@/store/common/hook'
 import { scaleSizeH } from '@/utils/pixelRatio'
 import Text from '@/components/common/Text'
 import Badge from '@/components/common/Badge'
+import MusicListCover from '@/components/common/MusicListCover'
+import PlayingIcon from '@/components/common/PlayingIcon'
 
 export const ITEM_HEIGHT = scaleSizeH(LIST_ITEM_HEIGHT)
 
 
-export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPress, selectedList, rowInfo, isShowAlbumName, isShowInterval }: {
+export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPress, selectedList, rowInfo, isShowAlbumName, isShowInterval, isShowCover }: {
   item: LX.Music.MusicInfo
   index: number
   activeIndex: number
@@ -24,6 +26,7 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
   rowInfo: RowInfo
   isShowAlbumName: boolean
   isShowInterval: boolean
+  isShowCover: boolean
 }) => {
   const theme = useTheme()
 
@@ -48,9 +51,10 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
       <TouchableOpacity style={styles.listItemLeft} onPress={() => { onPress(item, index) }} onLongPress={() => { onLongPress(item, index) }}>
         {
           active
-            ? <Icon style={styles.sn} name="play-outline" size={13} color={theme['c-primary-font']} />
+            ? <View style={styles.sn}><PlayingIcon color={theme['c-primary-font']} /></View>
             : <Text style={styles.sn} size={13} color={theme['c-300']}>{index + 1}</Text>
         }
+        {isShowCover ? <View style={styles.coverWrap}><MusicListCover musicInfo={item} /></View> : null}
         <View style={styles.itemInfo}>
           {/* <View style={styles.listItemTitle}> */}
           <Text color={active ? theme['c-primary-font'] : theme['c-font']} numberOfLines={1}>{item.name}</Text>
@@ -80,6 +84,7 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
     prevProps.index === nextProps.index &&
     prevProps.isShowAlbumName === nextProps.isShowAlbumName &&
     prevProps.isShowInterval === nextProps.isShowInterval &&
+    prevProps.isShowCover === nextProps.isShowCover &&
     prevProps.activeIndex != nextProps.index &&
     nextProps.activeIndex != nextProps.index &&
     nextProps.selectedList.includes(nextProps.item) == prevProps.selectedList.includes(nextProps.item)
@@ -108,9 +113,16 @@ const styles = createStyle({
     width: 38,
     // fontSize: 12,
     textAlign: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
     // backgroundColor: 'rgba(0,0,0,0.2)',
     paddingLeft: 3,
     paddingRight: 3,
+  },
+  coverWrap: {
+    flexGrow: 0,
+    flexShrink: 0,
+    marginRight: 7,
   },
   itemInfo: {
     flexGrow: 1,

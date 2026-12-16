@@ -4,6 +4,7 @@ import { View, TouchableOpacity } from 'react-native'
 import Text from '@/components/common/Text'
 import Badge, { type BadgeType } from '@/components/common/Badge'
 import { Icon } from '@/components/common/Icon'
+import MusicListCover from '@/components/common/MusicListCover'
 import PlayingIcon from '@/components/common/PlayingIcon'
 import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
@@ -35,7 +36,7 @@ const useQualityTag = (musicInfo: LX.Music.MusicInfoOnline) => {
   return info
 }
 
-export default memo(({ item, index, showSource, onPress, onLongPress, onShowMenu, selectedList, rowInfo, isShowAlbumName, isShowInterval, playingId }: {
+export default memo(({ item, index, showSource, onPress, onLongPress, onShowMenu, selectedList, rowInfo, isShowAlbumName, isShowInterval, isShowCover, playingId }: {
   item: LX.Music.MusicInfoOnline
   index: number
   showSource?: boolean
@@ -46,6 +47,7 @@ export default memo(({ item, index, showSource, onPress, onLongPress, onShowMenu
   rowInfo: RowInfo
   isShowAlbumName: boolean
   isShowInterval: boolean
+  isShowCover: boolean
   playingId?: string | null
 }) => {
   const theme = useTheme()
@@ -69,11 +71,12 @@ export default memo(({ item, index, showSource, onPress, onLongPress, onShowMenu
   const singer = `${item.singer}${isShowAlbumName && item.meta.albumName ? ` · ${item.meta.albumName}` : ''}`
 
   return (
-    <View style={{ ...styles.listItem, width: rowInfo.rowWidth, height: itemHeight, backgroundColor: isSelected || isPlaying ? theme['c-primary-background-hover'] : 'rgba(0,0,0,0)' }}>
+    <View style={{ ...styles.listItem, width: rowInfo.rowWidth, height: itemHeight, backgroundColor: isSelected ? theme['c-primary-background-hover'] : 'rgba(0,0,0,0)' }}>
       <TouchableOpacity style={styles.listItemLeft} onPress={() => { onPress(item, index) }} onLongPress={() => { onLongPress(item, index) }}>
         <View style={styles.sn}>
           {isPlaying ? <PlayingIcon color={theme['c-primary-font']} /> : <Text style={styles.snText} size={13} color={theme['c-300']}>{index + 1}</Text>}
         </View>
+        {isShowCover ? <View style={styles.coverWrap}><MusicListCover musicInfo={item} /></View> : null}
         <View style={styles.itemInfo}>
           <Text numberOfLines={1} color={isPlaying ? theme['c-primary-font'] : theme['c-font']}>{item.name}</Text>
           <View style={styles.listItemSingle}>
@@ -99,6 +102,7 @@ export default memo(({ item, index, showSource, onPress, onLongPress, onShowMenu
     prevProps.rowInfo === nextProps.rowInfo &&
     prevProps.isShowAlbumName === nextProps.isShowAlbumName &&
     prevProps.isShowInterval === nextProps.isShowInterval &&
+    prevProps.isShowCover === nextProps.isShowCover &&
     prevProps.playingId === nextProps.playingId &&
     nextProps.selectedList.includes(nextProps.item) == prevProps.selectedList.includes(nextProps.item)
   )
@@ -130,6 +134,11 @@ const styles = createStyle({
   },
   snText: {
     textAlign: 'center',
+  },
+  coverWrap: {
+    flexGrow: 0,
+    flexShrink: 0,
+    marginRight: 7,
   },
   itemInfo: {
     flexGrow: 1,

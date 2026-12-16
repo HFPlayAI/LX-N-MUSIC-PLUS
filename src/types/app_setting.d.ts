@@ -420,6 +420,11 @@ declare global {
       'list.isShowInterval': boolean
 
       /**
+       * 横屏歌曲列表是否显示歌曲封面
+       */
+      'list.isShowCoverHorizontal': boolean
+
+      /**
        * 是否自动恢复列表滚动位置（仅对我的列表有效）
        */
       'list.isSaveScrollLocation': boolean

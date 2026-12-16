@@ -16,6 +16,7 @@ import settingState from '@/store/setting/state'
 const hideKeys = [
   'list.isShowAlbumName',
   'list.isShowInterval',
+  'list.isShowCoverHorizontal',
   'theme.fontShadow',
 ] as Readonly<Array<keyof LX.AppSetting>>
 

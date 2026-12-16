@@ -59,6 +59,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
   const rowInfo = useRef(getRowInfo())
   const isShowAlbumName = useSettingValue('list.isShowAlbumName')
   const isShowInterval = useSettingValue('list.isShowInterval')
+  const isShowCoverHorizontal = useSettingValue('list.isShowCoverHorizontal')
   // console.log('render music list')
 
   useImperativeHandle(ref, () => ({
@@ -261,6 +262,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
       rowInfo={rowInfo.current}
       isShowAlbumName={isShowAlbumName}
       isShowInterval={isShowInterval}
+      isShowCover={rowInfo.current.isHorizontal && isShowCoverHorizontal}
     />
   )
   const getkey: FlatListType['keyExtractor'] = item => item.id

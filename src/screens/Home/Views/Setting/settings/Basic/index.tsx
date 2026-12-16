@@ -16,6 +16,7 @@ import IsShowBackBtn from './IsShowBackBtn'
 import IsShowExitBtn from './IsShowExitBtn'
 import DrawerLayoutPosition from './DrawerLayoutPosition'
 import PlayBarStyle from './PlayBarStyle'
+import SongListCover from './SongListCover'
 import { useI18n } from '@/lang/i18n'
 
 export default memo(() => {
@@ -30,6 +31,7 @@ export default memo(() => {
       <IsShowExitBtn />
       <IsAutoHidePlayBar />
       <PlayBarStyle />
+      <SongListCover />
       <IsHomePageScroll />
       <IsAllowProgressBarSeek />
       <IsUseSystemFileSelector />

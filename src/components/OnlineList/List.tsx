@@ -15,6 +15,7 @@ import { useI18n } from '@/lang'
 import Text from '@/components/common/Text'
 import { handlePlay } from './listAction'
 import { useSettingValue } from '@/store/setting/hook'
+import { usePlayerMusicInfo } from '@/store/player/hook'
 
 type FlatListType = FlatListProps<LX.Music.MusicInfoOnline>
 
@@ -79,6 +80,10 @@ const List = forwardRef<ListType, ListProps>(({
   const rowInfo = useRef(getRowInfo(rowType)).current
   const isShowAlbumName = useSettingValue('list.isShowAlbumName')
   const isShowInterval = useSettingValue('list.isShowInterval')
+  const isShowCoverHorizontal = useSettingValue('list.isShowCoverHorizontal')
+  const playerMusicInfo = usePlayerMusicInfo()
+  const currentPlayingId = playingId === undefined ? playerMusicInfo.id : playingId
+  const isShowCover = rowInfo.isHorizontal && isShowCoverHorizontal
   // const currentListIdRef = useRef('')
   // console.log('render music list')
 
@@ -200,7 +205,8 @@ const List = forwardRef<ListType, ListProps>(({
       rowInfo={rowInfo}
       isShowAlbumName={isShowAlbumName}
       isShowInterval={isShowInterval}
-      playingId={playingId}
+      isShowCover={isShowCover}
+      playingId={currentPlayingId}
     />
   )
   const getkey: FlatListType['keyExtractor'] = item => item.id
@@ -259,6 +265,7 @@ const List = forwardRef<ListType, ListProps>(({
       renderItem={renderItem}
       keyExtractor={getkey}
       getItemLayout={getItemLayout}
+      extraData={`${currentPlayingId ?? ''}:${isShowCover ? '1' : '0'}`}
       // onRefresh={onRefresh}
       // refreshing={refreshing}
       onEndReachedThreshold={0.5}
