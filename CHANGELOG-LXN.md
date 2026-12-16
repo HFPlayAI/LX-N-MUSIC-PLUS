@@ -3,6 +3,9 @@
 > 本文件只记录本分支相对上游 [lyswhut/lx-music-mobile](https://github.com/lyswhut/lx-music-mobile) v1.9.2 的改动；上游完整历史见 [`CHANGELOG.md`](./CHANGELOG.md)。
 > 括号中的数字为 Android `versionCode`，实际 arm64-v8a 版本号为 `versionCode × 1000 + 3`。
 
+## v1.13.2（154）
+- 修复网易云搜索显示“加载失败”：原搜索接口持续返回空结果，改用仍可用的网易云搜索接口并适配歌曲字段及分页总数。
+
 ## v1.13.1（153）
 - 修复进入歌曲评论页后「最新」标签需点击才显示评论数量的问题，改为进入页面时与「热门」分别加载各自评论总数。
 
