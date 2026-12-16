@@ -545,7 +545,7 @@
   "setting_netease_cookie_clear": "清除",
   "setting_netease_cookie_howto": "取得 Cookie：1. 瀏覽器登入 music.163.com 2. F12 開啟控制台 3. Application > Cookies > 找到 MUSIC_U。也可在網易雲 APP 掃碼登入。",
   "setting_netease_scrobble_label": "同步播放歷史到網易雲",
-  "setting_netease_scrobble_tip": "開啟後播放歌曲時將自動同步播放記錄",
+  "setting_netease_scrobble_tip": "開啟後，歌曲播放超過一半會自動同步到網易雲「最近播放」與「聽歌排行」（需已登入）",
   "setting_netease_logging_in": "登入中...",
   "setting_netease_login_failed": "登入失敗",
   "setting_netease_login_success": "登入成功",

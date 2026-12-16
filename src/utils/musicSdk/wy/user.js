@@ -1,8 +1,15 @@
 import { httpFetch } from '../../request'
-import { weapi, eapiRaw, eapiDecrypt } from './utils/crypto'
+import { weapi, eapi, eapiRaw, eapiDecrypt } from './utils/crypto'
 import { toMD5 } from '../utils'
 import { appSetting } from './appSetting'
 import { setWyVipType } from '@/store/user/action'
+
+const scrobbleDeviceId = (() => {
+  const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+  let id = ''
+  for (let i = 0; i < 32; i++) id += chars[Math.floor(Math.random() * chars.length)]
+  return id
+})()
 
 // Simple in-memory UID cache
 const uidCache = new Map()
@@ -647,43 +654,78 @@ export default {
 
     const cookie = appSetting['common.wy_cookie']
     if (!cookie) return Promise.reject(new Error('未设置Cookie'))
-    const csrfToken = (cookie.match(/_csrf=([^(;|$)]+)/) || [])[1]
-    const payload = {
-      logs: JSON.stringify([{
-        action: 'play',
-        json: {
-          id: songId,
-          download: 0,
-          type: 'song',
-          sourceId: String(sourceId),
-          time: Math.floor(duration),
-          end: 'playend',
-          wifi: 0,
+    const cookieMap = {}
+    String(cookie).split(/;\s*/).forEach(pair => {
+      const index = pair.indexOf('=')
+      if (index < 1) return
+      cookieMap[pair.slice(0, index).trim()] = pair.slice(index + 1).trim()
+    })
+    if (!cookieMap.MUSIC_U) return Promise.reject(new Error('网易云未登录'))
+
+    const now = Date.now()
+    const header = {
+      osver: '15.5',
+      deviceId: cookieMap.deviceId || scrobbleDeviceId,
+      os: 'osx',
+      appver: '3.1.10.5100',
+      versioncode: '140',
+      mobilename: '',
+      buildver: String(now).slice(0, 10),
+      resolution: '1920x1080',
+      __csrf: cookieMap.__csrf || '',
+      channel: 'netease',
+      requestId: `${now}_${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`,
+      MUSIC_U: cookieMap.MUSIC_U,
+    }
+    // 旧 weapi 打卡接口已静默失效，改用 clientlog 的 eapi 接口：
+    // startplay 计入最近播放，play 累计听歌排行。
+    const mergedCookie = { ...cookieMap, ...header }
+    const requestCookie = Object.keys(mergedCookie).map(key => `${key}=${mergedCookie[key]}`).join('; ')
+    const id = String(songId).replace(/^wy_/, '')
+    const source = /^\d+$/.test(String(sourceId)) ? String(sourceId) : '0'
+    const time = Math.min(Math.max(0, Math.round(Number(duration) || 0)), 14400)
+    const base = {
+      id,
+      type: 'song',
+      mainsite: '1',
+      mainsiteWeb: '1',
+      content: `id=${source}`,
+    }
+    const sendLog = async(action, json) => {
+      const requestObj = httpFetch('https://clientlog.music.163.com/eapi/feedback/weblog', {
+        method: 'post',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+          origin: 'https://music.163.com',
+          Referer: 'https://music.163.com/',
+          cookie: requestCookie,
         },
-      }]),
+        form: eapi('/api/feedback/weblog', {
+          logs: JSON.stringify([{ action, json }]),
+          e_r: false,
+          header,
+        }),
+      })
+      const { body, statusCode } = await requestObj.promise
+      if (statusCode !== 200 || (body && body.code != null && body.code !== 200)) {
+        throw new Error((body && (body.message || body.msg)) || '歌曲打点失败')
+      }
+      return body
     }
 
-    const requestObj = httpFetch('https://music.163.com/weapi/feedback/weblog', {
-      method: 'post',
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36 Edg/108.0.1462.54',
-        origin: 'https://music.163.com',
-        Referer: 'https://music.163.com',
-        cookie,
-      },
-      form: weapi({
-        ...payload,
-        csrf_token: csrfToken || '',
-      }),
-    })
-
     try {
-      const { body, statusCode } = await requestObj.promise
-      if (statusCode !== 200 || body.code !== 200) {
-        throw new Error((body && body.message) || '歌曲打点失败')
-      }
-      console.log('歌曲打点成功:', songId)
-      return body
+      const startplay = await sendLog('startplay', base)
+      const play = await sendLog('play', {
+        ...base,
+        download: 0,
+        end: 'playend',
+        sourceId: source,
+        time,
+        wifi: 0,
+        source: 'list',
+      })
+      console.log('歌曲打点成功:', id)
+      return { startplay, play }
     } catch (error) {
       console.error(`歌曲打点失败 (尝试 ${retryNum + 1}/${maxRetries}):`, error)
       if (retryNum < maxRetries - 1) {

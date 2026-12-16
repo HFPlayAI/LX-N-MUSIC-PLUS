@@ -340,6 +340,12 @@ export const removeListMusics = async(ids: string[]): Promise<void> => {
 }
 
 export const qualitys = ['128k', '320k', 'flac', 'flac24bit']
+// 在线播放链接大多带时效签名，超过该时间后不再复用旧链接，重新向音源取链
+const MUSIC_URL_CACHE_TTL = 15 * 60 * 1000
+interface MusicUrlCacheItem {
+  url: string
+  at: number
+}
 export const hasMusicUrlByMusic = async(musicInfo: LX.Music.MusicInfo) => {
   return getDataMultiple(qualitys.map(q => `${storageDataPrefix.musicUrl}${musicInfo.id}_${q}`)).then((urls) => {
     return urls.some(([, url]) => !!url)
@@ -348,8 +354,17 @@ export const hasMusicUrlByMusic = async(musicInfo: LX.Music.MusicInfo) => {
 export const clearMusicUrlByMusic = async(musicInfo: LX.Music.MusicInfo) => {
   await removeDataMultiple(qualitys.map(q => `${storageDataPrefix.musicUrl}${musicInfo.id}_${q}`))
 }
-export const getMusicUrl = async(musicInfo: LX.Music.MusicInfo, type: LX.Quality) => getData<string>(`${storageDataPrefix.musicUrl}${musicInfo.id}_${type}`).then((url) => url ?? '')
-export const saveMusicUrl = async(musicInfo: LX.Music.MusicInfo, type: LX.Quality, url: string) => saveData(`${storageDataPrefix.musicUrl}${musicInfo.id}_${type}`, url)
+export const getMusicUrl = async(musicInfo: LX.Music.MusicInfo, type: LX.Quality) => getData<MusicUrlCacheItem | string>(`${storageDataPrefix.musicUrl}${musicInfo.id}_${type}`).then((data) => {
+  if (!data) return ''
+  // 兼容旧版本直接存 URL 字符串的缓存
+  if (typeof data === 'string') return data
+  if (!data.url || !data.at || Date.now() - data.at > MUSIC_URL_CACHE_TTL) return ''
+  return data.url
+})
+export const saveMusicUrl = async(musicInfo: LX.Music.MusicInfo, type: LX.Quality, url: string) => saveData(`${storageDataPrefix.musicUrl}${musicInfo.id}_${type}`, {
+  url,
+  at: Date.now(),
+} satisfies MusicUrlCacheItem)
 export const clearMusicUrl = async(keys?: string[]) => {
   if (!keys) keys = (await getAllKeys()).filter(key => key.startsWith(storageDataPrefix.musicUrl))
   await removeDataMultiple(keys)

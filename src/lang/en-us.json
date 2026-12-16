@@ -545,7 +545,7 @@
   "setting_netease_cookie_clear": "Clear",
   "setting_netease_cookie_howto": "How to get Cookie: 1. Login music.163.com in browser 2. Open DevTools (F12) 3. Application > Cookies > find MUSIC_U. You can also login by scanning QR code.",
   "setting_netease_scrobble_label": "Sync play history to NetEase",
-  "setting_netease_scrobble_tip": "Automatically report played songs when enabled",
+  "setting_netease_scrobble_tip": "When enabled, songs played past half are synced to NetEase Recent and Listening Ranking (login required)",
   "setting_netease_logging_in": "Logging in...",
   "setting_netease_login_failed": "Login failed",
   "setting_netease_login_success": "Login success",

@@ -2,7 +2,6 @@ import { getMusicUrl } from '@/core/music'
 import { getNextPlayMusicInfo, resetRandomNextMusicInfo } from '@/core/player/player'
 import { checkUrl } from '@/utils/request'
 import playerState from '@/store/player/state'
-import { isCached } from '@/plugins/player/utils'
 
 
 const preloadMusicInfo = {
@@ -25,10 +24,11 @@ const preloadNextMusicUrl = async(curTime: number) => {
     const url = await getMusicUrl({ musicInfo: info.musicInfo }).catch(() => '')
     if (url) {
       console.log('preload url', url)
-      const [cached, available] = await Promise.all([isCached(url), checkUrl(url).then(() => true).catch(() => false)])
-      if (!cached && !available) {
-        const url = await getMusicUrl({ musicInfo: info.musicInfo, isRefresh: true }).catch(() => '')
-        console.log('preload url refresh', url)
+      // 播放缓存按 URL 分段保存，只要缓存过一点 isCached 就会返回 true，不能代表完整可播
+      const available = await checkUrl(url).then(() => true).catch(() => false)
+      if (!available) {
+        const refreshUrl = await getMusicUrl({ musicInfo: info.musicInfo, isRefresh: true }).catch(() => '')
+        console.log('preload url refresh', refreshUrl)
       }
     }
   }

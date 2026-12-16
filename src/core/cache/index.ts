@@ -1,18 +1,14 @@
-import { readDir, stat, unlink, privateStorageDirectoryPath, getExternalStoragePaths, appPackageName } from '@/utils/fs'
-import settingState from '@/store/setting/state'
+import { readDir, stat, unlink, privateStorageDirectoryPath } from '@/utils/fs'
 import { log } from '@/utils/log'
 
 export const CACHE_DIR_NAME = 'TrackPlayer'
 
 interface DirItem { path: string, isDirectory: boolean, size: number }
 
-// 播放器真正落盘的缓存目录 (与 plugins/player 里 setCachePath 用的是同一套规则)
+// 原生 TrackPlayer 固定使用 context.getFilesDir()/TrackPlayer（JS 侧对应 privateStorageDirectoryPath），
+// 不跟随「缓存位置」设置，统计和清空必须读这个真实目录
 export const getPlayerCacheDir = async() => {
-  if (settingState.setting['player.cacheLocation'] != 'external') {
-    return privateStorageDirectoryPath + '/' + CACHE_DIR_NAME
-  }
-  const paths = await getExternalStoragePaths(true).catch(() => [] as string[])
-  return paths.length ? `${paths[0]}/Android/data/${appPackageName}/files/${CACHE_DIR_NAME}` : ''
+  return privateStorageDirectoryPath + '/' + CACHE_DIR_NAME
 }
 
 export const getDirSize = async(path: string): Promise<number> => {

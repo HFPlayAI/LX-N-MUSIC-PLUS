@@ -545,7 +545,7 @@
   "setting_netease_cookie_clear": "清除",
   "setting_netease_cookie_howto": "如何获取 Cookie：1. 浏览器登录 music.163.com 2. F12 打开控制台 3. Application > Cookies > 找到 MUSIC_U 的值。也可在网易云 APP 扫码登录。",
   "setting_netease_scrobble_label": "同步播放历史到网易云",
-  "setting_netease_scrobble_tip": "开启后播放歌曲时将自动同步播放记录（听歌排行）",
+  "setting_netease_scrobble_tip": "开启后，歌曲播放超过一半会自动同步到网易云「最近播放」与「听歌排行」（需已登录）",
   "setting_netease_logging_in": "登录中...",
   "setting_netease_login_failed": "登录失败",
   "setting_netease_login_success": "登录成功",

@@ -129,16 +129,16 @@ const registerPlaybackService = async() => {
     // console.log('currentIsPlaying', currentIsPlaying, global.lx.playInfo.isPlaying)
     // void updateMetaData(global.lx.store_playMusicInfo.musicInfo, currentIsPlaying)
   })
-  TrackPlayer.addEventListener(TPEvent.PlaybackQueueEnded, async() => {
+  TrackPlayer.addEventListener(TPEvent.PlaybackQueueEnded, async info => {
     // 播放队列结束 → 同步最后一首的播放历史（如开启）
-    handleQueueEnded()
+    handleQueueEnded(info)
   })
 
   TrackPlayer.addEventListener(TPEvent.PlaybackTrackChanged, async info => {
     // console.log('PlaybackTrackChanged====>', info)
-    global.lx.playerTrackId = await getCurrentTrackId()
     // 曲目切换 → 检查是否需要同步播放历史到网易云（如开启）
-    handleTrackChanged()
+    handleTrackChanged(info)
+    global.lx.playerTrackId = await getCurrentTrackId()
     if (info.track == null) return
     if (global.lx.isPlayedStop) return handleExitApp('Timeout Exit')
 

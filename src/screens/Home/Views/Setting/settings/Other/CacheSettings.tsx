@@ -136,7 +136,7 @@ export default memo(() => {
   return (
     <SubTitle title="缓存（播放 / 歌词 / 图片）">
       <View style={styles.row}>
-        <Text size={12} color={theme['c-400']}>缓存位置</Text>
+        <Text size={12} color={theme['c-400']}>歌词/元数据缓存位置</Text>
       </View>
       <View style={styles.row}>
         <Text size={11} color={theme['c-400']}>{realPath}</Text>
@@ -154,7 +154,7 @@ export default memo(() => {
       <View style={styles.row}>
         <Text size={12} color={theme['c-400']}>
           播放缓存: {playerSize < 0 ? '计算中…' : sizeFormate(Math.max(0, playerSize))}
-          {'   '}应用/图片缓存: {appSize < 0 ? '计算中…' : sizeFormate(Math.max(0, appSize))}
+          {'   '}应用缓存(含封面图): {appSize < 0 ? '计算中…' : sizeFormate(Math.max(0, appSize))}
         </Text>
       </View>
       <View style={styles.row}>
@@ -171,7 +171,7 @@ export default memo(() => {
       </View>
       <View style={styles.row}>
         <Text size={10} color={theme['c-350']}>
-          说明：播放缓存和歌词缓存会跟随上面的位置落盘；封面图的磁盘缓存由系统图片组件管理，暂不支持迁移。
+          说明：播放缓存固定写入内部存储；上面的位置仅用于歌词/元数据缓存。封面图由系统图片组件按图片地址缓存到应用缓存目录，清空应用缓存会一并清掉。
           切换位置后需要重启 App 才生效。
         </Text>
       </View>
