@@ -3,6 +3,9 @@
 > 本文件只记录本分支相对上游 [lyswhut/lx-music-mobile](https://github.com/lyswhut/lx-music-mobile) v1.9.2 的改动；上游完整历史见 [`CHANGELOG.md`](./CHANGELOG.md)。
 > 括号中的数字为 Android `versionCode`，实际 arm64-v8a 版本号为 `versionCode × 1000 + 3`。
 
+## v1.10.6（149）
+- 修复网易云车机端 Cookie 约 10 天失效：自动续期从已失效的 WEAPI `login/token/refresh` 切换到 EAPI `/eapi/login/token/refresh`，使用新版 EAPI 加密与请求头，成功轮换 `MUSIC_U` 后合并回写并立即落盘；配合每 3 天自动续期，凭证可长期保活。
+
 ## v1.10.5（148）
 - 「我的列表」抽屉关闭 Android 原生抽屉遮罩，抽屉外露区域不再被压暗，动态背景在抽屉内外保持连续。
 

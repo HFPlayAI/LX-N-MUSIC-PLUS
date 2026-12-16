@@ -1,5 +1,5 @@
 import { httpFetch } from '../../request'
-import { weapi } from './utils/crypto'
+import { weapi, eapiRaw, eapiDecrypt } from './utils/crypto'
 import { toMD5 } from '../utils'
 import { appSetting } from './appSetting'
 import { setWyVipType } from '@/store/user/action'
@@ -15,7 +15,7 @@ const saveWyUidCache = async(hashedCookie, uid, vipType, profile) => {
 // 多条 Set-Cookie 会被 ", " 合并，这里按 name=value 拆分并过滤掉 Path/Expires 等属性。
 // 保留全量登录相关字段（MUSIC_U / MUSIC_R_T / MUSIC_A / __csrf / os ...），
 // 供续期后回写，避免像扫码登录那样只留白名单字段。
-const KEEP_COOKIE_NAME = /^(MUSIC_U|MUSIC_R_T|MUSIC_R_TT|MUSIC_A|__csrf|os|osver|appver|channel|deviceId|NMTID)$/i
+const KEEP_COOKIE_NAME = /^(MUSIC_U|MUSIC_R_T|MUSIC_R_TT|MUSIC_A_T|MUSIC_A|__csrf|os|osver|appver|channel|deviceId|NMTID)$/i
 const parseSetCookie = (headers) => {
   const setCookie = headers?.['set-cookie'] || headers?.['Set-Cookie']
   if (!setCookie) return {}
@@ -768,9 +768,13 @@ export default {
   },
 
   /**
-   * 续期：用当前仍有效的 MUSIC_U 调 token/refresh 换取新的登录凭证。
+   * 续期：用当前仍有效的 MUSIC_U 调 EAPI token/refresh 换取新的登录凭证。
    * 必须在旧凭证过期前调用（服务端用当前凭证校验，过期则无法续期）。
-   * 响应体可能为空，新凭证在 Set-Cookie 里；提取后与原 Cookie 合并回写。
+   *
+   * 注意：旧的 /weapi/login/token/refresh 现在只返回 {"bizCode":"400","code":200}，
+   * 响应头仅回打点字段，不会下发新 MUSIC_U。新版 EAPI 接口才真正轮换凭证，
+   * 请求需带 EAPI header（含 deviceId/requestId）并使用新 EAPI 加密方式。
+   * 新凭证在 Set-Cookie 里；提取后与原 Cookie 合并回写。
    * 返回 { cookie, changed } —— changed 表示 MUSIC_U 是否真的变了。
    */
   async refreshToken(cookie, retryNum = 0) {
@@ -778,22 +782,62 @@ export default {
     const retryDelay = 300
     if (!cookie) throw new Error('Cookie is required to refresh token')
     try {
-      const { body, statusCode, headers } = await httpFetch('https://music.163.com/weapi/login/token/refresh', {
+      const deviceId = 'pyncm!'
+      const header = JSON.stringify({
+        os: 'iPhone OS',
+        appver: '10.0.0',
+        osver: '16.2',
+        channel: 'distribution',
+        deviceId,
+        requestId: String(Math.floor(Math.random() * 10000000) + 20000000),
+      })
+      const requestCookie = mergeCookieString(cookie, {
+        os: 'iPhone OS',
+        appver: '10.0.0',
+        osver: '16.2',
+        channel: 'distribution',
+        deviceId,
+      })
+      const { body, statusCode, headers } = await httpFetch('https://music.163.com/eapi/login/token/refresh', {
         method: 'post',
+        binary: true,
         headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36 Chrome/91.0.4472.164 NeteaseMusicDesktop/2.10.2.200154',
           origin: 'https://music.163.com',
-          Referer: 'https://music.163.com',
-          cookie,
+          Referer: '',
+          cookie: requestCookie,
         },
-        form: weapi({}),
+        form: eapiRaw('/api/login/token/refresh', { header }),
       }).promise
 
       if (statusCode !== 200) throw new Error(`续期请求失败(HTTP ${statusCode})`)
+      // EAPI 成功响应可能是加密二进制，失败响应是明文 JSON，两种都兼容
+      let result = body
+      if (Buffer.isBuffer(result)) {
+        const text = result.toString('utf8').trim()
+        try {
+          result = JSON.parse(text)
+        } catch {
+          try {
+            const decrypted = eapiDecrypt(result.toString('base64'))
+            const start = decrypted.indexOf('{')
+            const end = decrypted.lastIndexOf('}')
+            result = start >= 0 && end > start ? JSON.parse(decrypted.slice(start, end + 1)) : {}
+          } catch {
+            result = {}
+          }
+        }
+      } else if (typeof result === 'string') {
+        try {
+          result = result.trim() ? JSON.parse(result) : {}
+        } catch {
+          result = {}
+        }
+      }
       // body 可能为空字符串或 { code: 200 }，也可能返回业务错误码
-      if (body && typeof body === 'object' && body.code && body.code !== 200) {
+      if (result && typeof result === 'object' && result.code && result.code !== 200) {
         // 301 / -462 等视为登录态失效，交给上层触发重新登录
-        throw new Error(`续期失败(服务端code ${body.code})`)
+        throw new Error(`续期失败(服务端code ${result.code})`)
       }
 
       const patch = parseSetCookie(headers)
