@@ -12,6 +12,7 @@ import android.net.Uri;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.os.Build;
+import android.os.Environment;
 import android.util.Log;
 import android.view.View;
 import android.view.Window;
@@ -41,6 +42,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.zip.ZipEntry;
@@ -135,6 +137,34 @@ public class UtilsModule extends ReactContextBaseJavaModule {
     WritableArray array = new WritableNativeArray();
     for (String abi : Build.SUPPORTED_ABIS) {
       array.pushString(abi);
+    }
+    promise.resolve(array);
+  }
+
+  @ReactMethod
+  public void getStorageRoots(Promise promise) {
+    WritableArray array = Arguments.createArray();
+    try {
+      File[] dirs = reactContext.getExternalFilesDirs(null);
+      HashSet<String> seen = new HashSet<>();
+      for (int i = 0; i < dirs.length; i++) {
+        File dir = dirs[i];
+        if (dir == null) continue;
+        String rawPath = dir.getAbsolutePath();
+        int dataIndex = rawPath.indexOf("/Android/data/");
+        String rootPath = dataIndex > 0 ? rawPath.substring(0, dataIndex) : rawPath;
+        if (!seen.add(rootPath)) continue;
+        boolean removable = i > 0;
+        try {
+          removable = Environment.isExternalStorageRemovable(dir) || removable;
+        } catch (Exception ignored) {}
+        WritableMap item = Arguments.createMap();
+        item.putString("path", rootPath);
+        item.putBoolean("removable", removable);
+        array.pushMap(item);
+      }
+    } catch (Exception e) {
+      Log.w("Utils", "getStorageRoots failed", e);
     }
     promise.resolve(array);
   }

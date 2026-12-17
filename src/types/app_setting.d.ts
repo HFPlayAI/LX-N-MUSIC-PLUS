@@ -440,7 +440,8 @@ declare global {
       'download.savePath': string
       'download.maxConcurrent': number
       'download.enable': boolean
-      'player.cacheLocation': 'internal' | 'external'
+      'player.cacheLocation': 'internal' | 'external' | 'custom'
+      'player.cachePath': string
       'download.fileName': '歌名 - 歌手' | '歌手 - 歌名' | '歌名'
 
       /**

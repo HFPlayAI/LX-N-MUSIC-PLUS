@@ -1,4 +1,5 @@
 import RNFS from 'react-native-fs'
+import { getStorageRoots } from '@/utils/nativeModules/utils'
 import {
   Dirs,
   FileSystem,
@@ -24,7 +25,18 @@ export const temporaryDirectoryPath = Dirs.CacheDir
 export const externalStorageDirectoryPath = Dirs.SDCardDir
 export const privateStorageDirectoryPath = Dirs.DocumentDir
 
-export const getExternalStoragePaths = async(is_removable?: boolean) => _getExternalStoragePaths(is_removable)
+export const getExternalStoragePaths = async(is_removable?: boolean) => {
+  const paths = await _getExternalStoragePaths(is_removable).catch(() => [] as string[])
+  if (paths.length) return paths
+  try {
+    const roots = await getStorageRoots()
+    return roots
+      .filter(item => is_removable == null || item.removable == is_removable)
+      .map(item => item.path)
+  } catch {
+    return []
+  }
+}
 
 export const selectManagedFolder = async(isPersist: boolean = false) => AndroidScoped.openDocumentTree(isPersist)
 export const selectFile = async(options: OpenDocumentOptions) => AndroidScoped.openDocument(options)

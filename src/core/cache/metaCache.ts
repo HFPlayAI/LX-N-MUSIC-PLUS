@@ -8,10 +8,13 @@ interface DirItem { path: string }
 const DIR_NAME = 'lx-meta'
 const LYRIC_DIR = 'lyric'
 
-const isExternal = () => settingState.setting['player.cacheLocation'] == 'external'
-
 export const getMetaCacheRoot = async() => {
-  if (isExternal()) {
+  const location = settingState.setting['player.cacheLocation']
+  if (location == 'custom') {
+    const customPath = settingState.setting['player.cachePath']
+    if (customPath) return `${customPath}/${DIR_NAME}`
+  }
+  if (location == 'external') {
     const paths = await getExternalStoragePaths(true).catch(() => [] as string[])
     if (paths.length) return `${paths[0]}/Android/data/${appPackageName}/files/${DIR_NAME}`
   }
@@ -67,5 +70,5 @@ export const clearLyricFiles = async() => {
 
 export const getMetaCacheDirInfo = async() => {
   const root = await getMetaCacheRoot()
-  return { root, external: isExternal() }
+  return { root, external: settingState.setting['player.cacheLocation'] != 'internal' }
 }

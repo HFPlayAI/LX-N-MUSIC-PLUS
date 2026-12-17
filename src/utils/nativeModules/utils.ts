@@ -6,6 +6,10 @@ export const exitApp = UtilsModule.exitApp
 
 export const getSupportedAbis = UtilsModule.getSupportedAbis
 
+export const getStorageRoots = async(): Promise<Array<{ path: string, removable: boolean }>> => {
+  return UtilsModule.getStorageRoots()
+}
+
 export const installApk = (filePath: string, fileProviderAuthority: string) => UtilsModule.installApk(filePath, fileProviderAuthority)
 
 

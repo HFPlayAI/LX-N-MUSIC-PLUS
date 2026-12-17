@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, useCallback } from 'react'
+import { memo, useEffect, useRef, useState, useCallback, forwardRef, useImperativeHandle } from 'react'
 import { View, TouchableOpacity, FlatList, Image, RefreshControl } from 'react-native'
 import PagerView, { type PagerViewOnPageSelectedEvent } from 'react-native-pager-view'
 import OnlineList, { type OnlineListType } from '@/components/OnlineList'
@@ -7,11 +7,10 @@ import { ListInfoContext } from '@/screens/SonglistDetail/state'
 import { type ListInfoItem } from '@/store/songlist/state'
 import Text from '@/components/common/Text'
 import { Icon } from '@/components/common/Icon'
-import { createStyle, toast } from '@/utils/tools'
+import { createStyle, getRowInfo, toast } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
 import { handlePlay } from '@/screens/SonglistDetail/listAction'
-import { getListDetail } from '@/core/songlist'
 import musicSdk from '@/utils/musicSdk'
 import { toNewMusicInfo } from '@/utils'
 import { useWyUserState } from '@/store/user/hook'
@@ -36,7 +35,18 @@ const TABS: Array<{ id: MyNeteaseTabId }> = [
 
 // ============ 歌曲列表 Tab（每日推荐 / 风格化推荐） ============
 
-const SongTab = memo(({ type, componentId, onCookieStateChange }: { type: 'dailyRec', componentId?: string, onCookieStateChange?: (invalid: boolean) => void }) => {
+interface SongTabProps {
+  type: 'dailyRec'
+  componentId?: string
+  onCookieStateChange?: (invalid: boolean) => void
+  onHasListChange?: (hasList: boolean) => void
+}
+
+export interface SongTabType {
+  playAll: () => void
+}
+
+const SongTab = memo(forwardRef<SongTabType, SongTabProps>(({ type, componentId, onCookieStateChange, onHasListChange }, ref) => {
   const listRef = useRef<OnlineListType>(null)
   const songsRef = useRef<LX.Music.MusicInfoOnline[]>([])
   const cookie = useSettingValue('common.wy_cookie')
@@ -46,6 +56,10 @@ const SongTab = memo(({ type, componentId, onCookieStateChange }: { type: 'daily
   const [hasList, setHasList] = useState(false)
   // 从未获取过 cookie（无缓存数据兜底时）才提示登录
   const [noLogin, setNoLogin] = useState(false)
+
+  useEffect(() => {
+    onHasListChange?.(hasList)
+  }, [hasList, onHasListChange])
 
   useEffect(() => {
     if (!cookie) {
@@ -96,6 +110,10 @@ const SongTab = memo(({ type, componentId, onCookieStateChange }: { type: 'daily
     void handlePlay(type, 'wy', songsRef.current, 0)
   }, [type])
 
+  useImperativeHandle(ref, () => ({
+    playAll: handlePlayAll,
+  }), [handlePlayAll])
+
   return (
     <View style={styles.songTabContent}>
       {
@@ -106,23 +124,12 @@ const SongTab = memo(({ type, componentId, onCookieStateChange }: { type: 'daily
             </View>
             )
           : (
-            <>
-              {
-                hasList
-                  ? (
-                    <TouchableOpacity style={{ ...styles.playAllBtn, backgroundColor: theme['c-button-background'] }} onPress={handlePlayAll}>
-                      <Text size={13} color={theme['c-button-font']}>{'▶ 播放全部'}</Text>
-                    </TouchableOpacity>
-                    )
-                  : null
-              }
-              <OnlineList ref={listRef} componentId={componentId} playingId={playerMusicInfo.id} onPlayList={handlePlayList} onRefresh={() => { listRef.current?.setStatus('end') }} onLoadMore={() => { listRef.current?.setStatus('end') }} />
-            </>
+            <OnlineList ref={listRef} componentId={componentId} playingId={playerMusicInfo.id} onPlayList={handlePlayList} onRefresh={() => { listRef.current?.setStatus('end') }} onLoadMore={() => { listRef.current?.setStatus('end') }} />
             )
       }
     </View>
   )
-})
+}))
 
 // ============ 歌单 / 歌手 / 专辑 Tab ============
 
@@ -135,10 +142,10 @@ interface ItemInfo {
   raw: any
 }
 
-const ItemCard = ({ item, onPress }: { item: ItemInfo, onPress: (item: ItemInfo) => void }) => {
+const ItemCard = ({ item, width, onPress }: { item: ItemInfo, width: `${number}%`, onPress: (item: ItemInfo) => void }) => {
   const theme = useTheme()
   return (
-    <TouchableOpacity style={styles.card} onPress={() => { onPress(item) }}>
+    <TouchableOpacity style={{ ...styles.card, width }} onPress={() => { onPress(item) }}>
       {
         item.img
           ? <Image source={{ uri: item.img }} style={styles.cardImg} />
@@ -154,6 +161,7 @@ const ItemCard = ({ item, onPress }: { item: ItemInfo, onPress: (item: ItemInfo)
 
 const InfoTab = ({ kind, onOpenDetail, onCookieStateChange }: { kind: 'playlists', onOpenDetail: (info: any) => void, onCookieStateChange?: (invalid: boolean) => void }) => {
   const theme = useTheme()
+  const rowInfo = useRef(getRowInfo('full'))
   const { wy_uid, wy_profile } = useWyUserState()
   const cookie = useSettingValue('common.wy_cookie')
   const [items, setItems] = useState<ItemInfo[]>([])
@@ -304,7 +312,9 @@ const InfoTab = ({ kind, onOpenDetail, onCookieStateChange }: { kind: 'playlists
         <FlatList
           data={cacheItems}
           keyExtractor={item => item.id}
-          renderItem={({ item }) => <ItemCard item={item} onPress={handlePress} />}
+          numColumns={rowInfo.current.rowNum ?? 1}
+          columnWrapperStyle={rowInfo.current.rowNum ? styles.listRow : undefined}
+          renderItem={({ item }) => <ItemCard item={item} width={rowInfo.current.rowWidth} onPress={handlePress} />}
           contentContainerStyle={styles.listContent}
         />
       )
@@ -321,7 +331,9 @@ const InfoTab = ({ kind, onOpenDetail, onCookieStateChange }: { kind: 'playlists
     <FlatList
       data={displayItems}
       keyExtractor={item => item.id}
-      renderItem={({ item }) => <ItemCard item={item} onPress={handlePress} />}
+      numColumns={rowInfo.current.rowNum ?? 1}
+      columnWrapperStyle={rowInfo.current.rowNum ? styles.listRow : undefined}
+      renderItem={({ item }) => <ItemCard item={item} width={rowInfo.current.rowWidth} onPress={handlePress} />}
       contentContainerStyle={styles.listContent}
       refreshControl={
         <RefreshControl
@@ -356,6 +368,8 @@ export default ({ componentId }: { componentId?: string }) => {
   const theme = useTheme()
   const pagerRef = useRef<PagerView>(null)
   const [activeId, setActiveId] = useState<MyNeteaseTabId>('dailyRec')
+  const dailyRecRef = useRef<SongTabType>(null)
+  const [dailyRecHasList, setDailyRecHasList] = useState(false)
   const [detailInfo, setDetailInfo] = useState<ListInfoItem | null>(null)
   const detailListRef = useRef<MusicListType>(null)
   const playerMusicInfo = usePlayerMusicInfo()
@@ -387,6 +401,10 @@ export default ({ componentId }: { componentId?: string }) => {
     pagerRef.current?.setPage(TABS.findIndex(tab => tab.id === id))
   }
 
+  const handlePlayAllDailyRec = useCallback(() => {
+    dailyRecRef.current?.playAll()
+  }, [])
+
   // 歌单详情：嵌在主窗口内，MusicList 自带歌单信息头（封面+歌单名+收藏/播放全部/返回按钮行）
   // 不再重复显示「我的网易云」标题与Tab栏；「返回」回到我的歌单主页
   if (detailInfo) {
@@ -408,7 +426,7 @@ export default ({ componentId }: { componentId?: string }) => {
                 // 后台拉取整单歌曲覆盖缓存（首屏仅第一页 30 首）
                 void cacheFullPlaylistSongs(detailInfo.id)
               }}
-              loadFallback={() => getWyPlaylistSongsCache(detailInfo.id).then(c => c?.list ?? null)}
+              loadFallback={async() => (await getWyPlaylistSongsCache(detailInfo.id))?.list ?? null}
               onLoadError={() => { setCookieInvalid(true) }}
             />
           </ListInfoContext.Provider>
@@ -429,6 +447,15 @@ export default ({ componentId }: { componentId?: string }) => {
           ))
         }
         {
+          activeId === 'dailyRec' && dailyRecHasList
+            ? (
+                <TouchableOpacity style={{ ...styles.playAllBtn, backgroundColor: theme['c-button-background'] }} onPress={handlePlayAllDailyRec}>
+                  <Text size={13} color={theme['c-button-font']}>{'▶ 播放全部'}</Text>
+                </TouchableOpacity>
+              )
+            : null
+        }
+        {
           cookieInvalid
             ? (
               <Text size={12} color={theme['c-font-label']} numberOfLines={1} style={styles.cookieTip}>
@@ -441,7 +468,7 @@ export default ({ componentId }: { componentId?: string }) => {
       <View style={styles.content}>
         {/* initialPage 动态取当前 Tab：从歌单详情返回重挂载时恢复到进入前的 Tab（如「我的歌单」） */}
         <PagerView ref={pagerRef} style={styles.pager} initialPage={Math.max(0, TABS.findIndex(tab => tab.id === activeId))} onPageSelected={handlePageSelected}>
-          <View key="dailyRec"><SongTab type="dailyRec" componentId={componentId} onCookieStateChange={setCookieInvalid} /></View>
+          <View key="dailyRec"><SongTab ref={dailyRecRef} type="dailyRec" componentId={componentId} onCookieStateChange={setCookieInvalid} onHasListChange={setDailyRecHasList} /></View>
           <View key="playlists"><InfoTab kind="playlists" onOpenDetail={setDetailInfo} onCookieStateChange={setCookieInvalid} /></View>
         </PagerView>
       </View>
@@ -457,13 +484,11 @@ const styles = createStyle({
     flex: 1,
   },
   playAllBtn: {
-    alignSelf: 'flex-start',
+    alignSelf: 'center',
     paddingHorizontal: 14,
-    paddingVertical: 6,
+    paddingVertical: 5,
     borderRadius: 4,
-    marginLeft: 10,
-    marginTop: 6,
-    marginBottom: 2,
+    marginLeft: 4,
   },
   tabBar: {
     flexDirection: 'row',
@@ -498,10 +523,14 @@ const styles = createStyle({
   listContent: {
     padding: 10,
   },
+  listRow: {
+    justifyContent: 'space-between',
+  },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 8,
+    paddingRight: 10,
   },
   cardImg: {
     width: 52,

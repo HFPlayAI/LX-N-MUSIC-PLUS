@@ -87,6 +87,7 @@ const defaultSetting: LX.AppSetting = {
   'download.maxConcurrent': 2,
   'download.enable': true,
   'player.cacheLocation': 'internal',
+  'player.cachePath': '',
   'download.fileName': '歌名 - 歌手',
 
   'sync.enable': false,

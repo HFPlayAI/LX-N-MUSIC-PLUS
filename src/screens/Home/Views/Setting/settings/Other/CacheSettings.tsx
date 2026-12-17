@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 
 import SubTitle from '../../components/SubTitle'
@@ -9,7 +9,8 @@ import { useTheme } from '@/store/theme/hook'
 import { useSettingValue } from '@/store/setting/hook'
 import { updateSetting } from '@/core/common'
 import { createStyle, toast, confirmDialog } from '@/utils/tools'
-import { privateStorageDirectoryPath, appPackageName, getExternalStoragePaths } from '@/utils/fs'
+import { privateStorageDirectoryPath, appPackageName, getExternalStoragePaths, unlink, writeFile } from '@/utils/fs'
+import ChoosePath, { type ChoosePathType } from '@/components/common/ChoosePath'
 import { sizeFormate } from '@/utils/common'
 import { log } from '@/utils/log'
 import { getAppCacheSize, clearAppCache } from '@/utils/nativeModules/cache'
@@ -20,6 +21,8 @@ import { getMetaCache, clearLyric, clearOtherSource } from '@/utils/data'
 export default memo(() => {
   const theme = useTheme()
   const cacheLocation = useSettingValue('player.cacheLocation')
+  const cachePath = useSettingValue('player.cachePath')
+  const choosePathRef = useRef<ChoosePathType>(null)
   const [playerSize, setPlayerSize] = useState(-1)
   const [appSize, setAppSize] = useState(-1)
   const [lyricCount, setLyricCount] = useState(-1)
@@ -30,6 +33,10 @@ export default memo(() => {
   const refreshPath = async() => {
     if (cacheLocation == 'internal') {
       setRealPath(`内部存储: ${privateStorageDirectoryPath}`)
+      return
+    }
+    if (cacheLocation == 'custom' && cachePath) {
+      setRealPath(`自定义目录: ${cachePath}`)
       return
     }
     const paths = await getExternalStoragePaths(true).catch(() => [] as string[])
@@ -44,7 +51,7 @@ export default memo(() => {
       setOtherCount(info.otherSourceKeys?.length ?? 0)
       setLyricCount(info.lyricKeys?.length ?? 0)
     }).catch(() => {})
-    if (cacheLocation == 'external') {
+    if (cacheLocation != 'internal') {
       const n = await countLyricFiles().catch(() => 0)
       if (n) setLyricCount(n)
     }
@@ -54,20 +61,47 @@ export default memo(() => {
     setPlayerSize(-1); setAppSize(-1); setLyricCount(-1); setOtherCount(-1)
     void refreshPath()
     void refreshSize()
-  }, [cacheLocation])
+  }, [cacheLocation, cachePath])
 
   const setLocation = (value: 'internal' | 'external') => {
     if (value == 'external') {
       void getExternalStoragePaths(true).then(paths => {
-        if (!paths.length) { toast('没检测到 TF 卡'); return }
+        if (!paths.length) { toast('未检测到可用的外置存储（TF 卡），可使用「选择目录」'); return }
         updateSetting({ 'player.cacheLocation': value })
         toast('已切换，重启 App 后生效')
         log.info('[ALX] cache location -> external', paths[0])
+      }).catch(err => {
+        log.warn('[ALX] get external storage paths failed', err)
+        toast('读取存储列表失败，可使用「选择目录」')
       })
       return
     }
     updateSetting({ 'player.cacheLocation': value })
     toast('已切换，重启 App 后生效')
+  }
+
+  const handleSelectCacheDir = () => {
+    choosePathRef.current?.show({
+      title: '选择缓存目录',
+      dirOnly: true,
+    })
+  }
+
+  const handleCachePathConfirm = (path: string) => {
+    if (!path) return
+    const probe = `${path}/.lx_write_test`
+    void writeFile(probe, 'ok').then(async() => {
+      await unlink(probe).catch(() => {})
+      updateSetting({
+        'player.cacheLocation': 'custom',
+        'player.cachePath': path,
+      })
+      toast('已切换，重启 App 后生效')
+      log.info('[ALX] cache location -> custom', path)
+    }).catch(err => {
+      log.error('[ALX] select cache dir failed', path, err)
+      toast('选择目录失败：' + (err?.message ?? err))
+    })
   }
 
   const handleClearPlayer = () => {
@@ -134,7 +168,8 @@ export default memo(() => {
   }
 
   return (
-    <SubTitle title="缓存（播放 / 歌词 / 图片）">
+    <>
+      <SubTitle title="缓存（播放 / 歌词 / 图片）">
       <View style={styles.row}>
         <Text size={12} color={theme['c-400']}>歌词/元数据缓存位置</Text>
       </View>
@@ -147,6 +182,9 @@ export default memo(() => {
         </Button>
         <Button onPress={() => { setLocation('external') }}>
           <Text size={12} color={cacheLocation == 'external' ? theme['c-primary'] : theme['c-350']}>外置存储(TF卡)</Text>
+        </Button>
+        <Button onPress={handleSelectCacheDir}>
+          <Text size={12} color={cacheLocation == 'custom' ? theme['c-primary'] : theme['c-350']}>选择目录</Text>
         </Button>
       </View>
 
@@ -171,11 +209,13 @@ export default memo(() => {
       </View>
       <View style={styles.row}>
         <Text size={10} color={theme['c-350']}>
-          说明：播放缓存固定写入内部存储；上面的位置仅用于歌词/元数据缓存。封面图由系统图片组件按图片地址缓存到应用缓存目录，清空应用缓存会一并清掉。
+          说明：播放缓存固定写入内部存储；上面的位置仅用于歌词/元数据缓存，支持选择自定义目录。封面图由系统图片组件按图片地址缓存到应用缓存目录，清空应用缓存会一并清掉。
           切换位置后需要重启 App 才生效。
         </Text>
       </View>
-    </SubTitle>
+      </SubTitle>
+      <ChoosePath ref={choosePathRef} onConfirm={handleCachePathConfirm} />
+    </>
   )
 })
 

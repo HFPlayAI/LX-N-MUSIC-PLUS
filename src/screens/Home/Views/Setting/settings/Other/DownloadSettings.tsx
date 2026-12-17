@@ -1,11 +1,12 @@
-import { memo, useState, useEffect } from 'react'
+import { memo, useRef, useState, useEffect } from 'react'
 import { View } from 'react-native'
 import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
 import { useSettingValue } from '@/store/setting/hook'
 import { updateSetting } from '@/core/common'
 import { createStyle, toast } from '@/utils/tools'
-import { selectManagedFolder } from '@/utils/fs'
+import { unlink, writeFile } from '@/utils/fs'
+import ChoosePath, { type ChoosePathType } from '@/components/common/ChoosePath'
 import Text from '@/components/common/Text'
 import SubTitle from '../../components/SubTitle'
 import Button from '../../components/Button'
@@ -23,6 +24,7 @@ const DownloadSettings = memo(() => {
   const downloadEnable = useSettingValue('download.enable')
   const [busy, setBusy] = useState(false)
   const [dirSize, setDirSize] = useState(-1)
+  const choosePathRef = useRef<ChoosePathType>(null)
 
   useEffect(() => {
     void getDownloadDirSize().then(setDirSize).catch(() => { setDirSize(-1) })
@@ -30,14 +32,23 @@ const DownloadSettings = memo(() => {
 
   const handleSelectDir = () => {
     if (busy) return
+    choosePathRef.current?.show({
+      title: t('alx_setting_download_dir_select'),
+      dirOnly: true,
+    })
+  }
+
+  const handlePathConfirm = (path: string) => {
+    if (!path) return
     setBusy(true)
-    void selectManagedFolder(true).then(dir => {
-      if (!dir) return
-      updateSetting({ 'download.savePath': dir.path })
-      toast(t('alx_setting_download_dir_selected', { name: dir.name || dir.path }))
-      log.info('[ALX] download dir set to', dir.path)
+    const probe = `${path}/.lx_write_test`
+    void writeFile(probe, 'ok').then(async() => {
+      await unlink(probe).catch(() => {})
+      updateSetting({ 'download.savePath': path })
+      toast(t('alx_setting_download_dir_selected', { name: path }))
+      log.info('[ALX] download dir set to', path)
     }).catch(err => {
-      log.error('[ALX] select download dir failed', err)
+      log.error('[ALX] select download dir failed', path, err)
       toast(t('alx_setting_download_dir_failed', { msg: err?.message ?? err }))
     }).finally(() => {
       setBusy(false)
@@ -53,7 +64,8 @@ const DownloadSettings = memo(() => {
   const concurrencyOptions = [1, 2, 3, 4]
 
   return (
-    <SubTitle title={t('alx_setting_download_title')}>
+    <>
+      <SubTitle title={t('alx_setting_download_title')}>
       <View style={styles.row}>
         <CheckBoxItem
           check={downloadEnable}
@@ -99,7 +111,9 @@ const DownloadSettings = memo(() => {
       <View style={styles.row}>
         <Text size={12} color={theme['c-350']}>{t('alx_setting_download_concurrent_tip')}</Text>
       </View>
-    </SubTitle>
+      </SubTitle>
+      <ChoosePath ref={choosePathRef} onConfirm={handlePathConfirm} />
+    </>
   )
 })
 
