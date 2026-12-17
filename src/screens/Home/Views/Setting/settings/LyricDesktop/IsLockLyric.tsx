@@ -7,15 +7,14 @@ import { createStyle } from '@/utils/tools'
 
 import CheckBoxItem from '../../components/CheckBoxItem'
 import { toggleDesktopLyricLock } from '@/core/desktopLyric'
-import { updateSetting } from '@/core/common'
+import { updateSettingImmediate } from '@/core/common'
 
 export default memo(() => {
   const t = useI18n()
   const isLock = useSettingValue('desktopLyric.isLock')
   const setLock = (isLock: boolean) => {
-    void toggleDesktopLyricLock(isLock).then(() => {
-      updateSetting({ 'desktopLyric.isLock': isLock })
-    })
+    void updateSettingImmediate({ 'desktopLyric.isLock': isLock })
+    void toggleDesktopLyricLock(isLock)
   }
 
   return (

@@ -3,7 +3,7 @@ import { useSettingValue } from '@/store/setting/hook'
 import DesktopLyricEnable, { type DesktopLyricEnableType } from '@/components/DesktopLyricEnable'
 import { memo, useRef } from 'react'
 import { toggleDesktopLyricLock } from '@/core/desktopLyric'
-import { updateSetting } from '@/core/common'
+import { updateSettingImmediate } from '@/core/common'
 import settingState from '@/store/setting/state'
 
 
@@ -15,9 +15,8 @@ export default memo(() => {
   }
   const updateLock = () => {
     const isLock = !settingState.setting['desktopLyric.isLock']
-    void toggleDesktopLyricLock(isLock).then(() => {
-      updateSetting({ 'desktopLyric.isLock': isLock })
-    })
+    void updateSettingImmediate({ 'desktopLyric.isLock': isLock })
+    void toggleDesktopLyricLock(isLock)
   }
 
   return (

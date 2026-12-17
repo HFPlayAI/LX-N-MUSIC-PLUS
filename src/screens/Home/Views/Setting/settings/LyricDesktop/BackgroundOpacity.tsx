@@ -1,7 +1,7 @@
 import { memo, useCallback, useState } from 'react'
 import { View } from 'react-native'
 
-import { updateSetting } from '@/core/common'
+import { updateSettingImmediate } from '@/core/common'
 import { setDesktopLyricBackgroundOpacityValue } from '@/core/desktopLyric'
 import { useI18n } from '@/lang'
 import { useSettingValue } from '@/store/setting/hook'
@@ -27,9 +27,8 @@ export default memo(() => {
   }, [])
   const handleSlidingComplete = useCallback<NonNullable<SliderProps['onSlidingComplete']>>(value => {
     if (opacity == value) return
-    void setDesktopLyricBackgroundOpacityValue(value).then(() => {
-      updateSetting({ 'desktopLyric.backgroundOpacity': value })
-    }).finally(() => {
+    void updateSettingImmediate({ 'desktopLyric.backgroundOpacity': value })
+    void setDesktopLyricBackgroundOpacityValue(value).finally(() => {
       setSliding(false)
     })
   }, [opacity])

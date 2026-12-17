@@ -6,7 +6,7 @@ import { toast } from '@/utils/tools'
 
 import { useI18n } from '@/lang'
 import { checkDesktopLyricOverlayPermission, hideDesktopLyric, openDesktopLyricOverlayPermissionActivity, showDesktopLyric } from '@/core/desktopLyric'
-import { updateSetting } from '@/core/common'
+import { updateSettingImmediate } from '@/core/common'
 
 export interface DesktopLyricEnableType {
   setEnabled: (enabled: boolean) => void
@@ -45,11 +45,11 @@ export default forwardRef<DesktopLyricEnableType, {}>((props, ref) => {
       }
     } else await hideDesktopLyric()
     // return true
-    updateSetting({ 'desktopLyric.enable': isEnable })
+    void updateSettingImmediate({ 'desktopLyric.enable': isEnable })
   }
 
   const handleTipsCancel = () => {
-    updateSetting({ 'desktopLyric.enable': false })
+    void updateSettingImmediate({ 'desktopLyric.enable': false })
     toast(t('disagree_tip'), 'long')
   }
   const handleTipsConfirm = () => {

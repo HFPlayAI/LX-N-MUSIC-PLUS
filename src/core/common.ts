@@ -1,3 +1,4 @@
+import { AppState } from 'react-native'
 import { hideDesktopLyric } from './desktopLyric'
 import { exitApp as utilExitApp } from '@/utils/nativeModules/utils'
 import { destroy as destroyPlayer } from '@/plugins/player/utils'
@@ -18,8 +19,25 @@ import { hideDesktopLyricView } from '@/utils/nativeModules/lyricDesktop'
 import { getPersistedUriList, selectManagedFolder } from '@/utils/fs'
 
 
+let settingSaveQueue: Promise<void> = Promise.resolve()
+
+const saveSettingSnapshot = async() => {
+  const snapshot = { ...settingState.setting }
+  settingSaveQueue = settingSaveQueue
+    .catch(() => {})
+    .then(async() => {
+      await saveData(storageDataPrefix.setting, snapshot)
+    })
+    .catch(() => {})
+  await settingSaveQueue
+}
+
 const throttleSaveSetting = throttle(() => {
-  void saveData(storageDataPrefix.setting, settingState.setting)
+  void saveSettingSnapshot()
+})
+
+AppState.addEventListener('change', state => {
+  if (state !== 'active') void saveSettingSnapshot()
 })
 
 /**
@@ -40,6 +58,15 @@ export const updateSetting = (setting: Partial<LX.AppSetting>) => {
   throttleSaveSetting()
 }
 
+export const updateSettingImmediate = async(setting: Partial<LX.AppSetting>) => {
+  settingActions.updateSetting(setting)
+  await saveSettingSnapshot()
+}
+
+export const flushSetting = async() => {
+  await saveSettingSnapshot()
+}
+
 export const setLanguage = (locale: Parameters<typeof applyLanguage>[0]) => {
   updateSetting({ 'common.langId': locale })
   global.state_event.languageChanged(locale)
@@ -58,6 +85,7 @@ export const exitApp = (reason: string) => {
     hideDesktopLyric(),
     destroyPlayer(),
     hideDesktopLyricView(),
+    flushSetting(),
   ]).finally(() => {
     isDestroying = false
     utilExitApp()

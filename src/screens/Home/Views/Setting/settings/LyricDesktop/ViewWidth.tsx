@@ -9,7 +9,7 @@ import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
 import Text from '@/components/common/Text'
 import { setDesktopLyricWindowSizeValue } from '@/core/desktopLyric'
-import { updateSetting } from '@/core/common'
+import { updateSettingImmediate } from '@/core/common'
 
 
 export default memo(() => {
@@ -27,9 +27,8 @@ export default memo(() => {
   }, [])
   const handleSlidingComplete = useCallback<NonNullable<SliderProps['onSlidingComplete']>>(value => {
     if (width == value) return
-    void setDesktopLyricWindowSizeValue(value, height).then(() => {
-      updateSetting({ 'desktopLyric.windowWidth': value })
-    }).finally(() => {
+    void updateSettingImmediate({ 'desktopLyric.windowWidth': value })
+    void setDesktopLyricWindowSizeValue(value, height).finally(() => {
       setSliding(false)
     })
   }, [height, width])

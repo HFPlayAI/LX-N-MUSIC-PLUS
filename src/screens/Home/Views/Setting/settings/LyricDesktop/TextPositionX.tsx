@@ -8,7 +8,7 @@ import { useSettingValue } from '@/store/setting/hook'
 import { useI18n } from '@/lang'
 import { setDesktopLyricAlign } from '@/core/desktopLyric'
 import { createStyle } from '@/utils/tools'
-import { updateSetting } from '@/core/common'
+import { updateSettingImmediate } from '@/core/common'
 
 type X_TYPE = LX.AppSetting['desktopLyric.align']
 
@@ -41,9 +41,8 @@ export default memo(() => {
   }, [t])
 
   const setPosition = (id: X_TYPE) => {
-    void setDesktopLyricAlign(id).then(() => {
-      updateSetting({ 'desktopLyric.align': id })
-    })
+    void updateSettingImmediate({ 'desktopLyric.align': id })
+    void setDesktopLyricAlign(id)
   }
 
   return (

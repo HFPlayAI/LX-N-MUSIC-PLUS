@@ -1,5 +1,5 @@
 import { init as initLyricPlayer, toggleTranslation, toggleRoma, play, pause, stop, setLyric, setPlaybackRate } from '@/core/lyric'
-import { setNavActiveId, updateSetting } from '@/core/common'
+import { setNavActiveId, updateSettingImmediate } from '@/core/common'
 import { onDesktopLyricOpenSettings, onDesktopLyricPositionChange, seekDesktopLyric, showDesktopLyric, onLyricLinePlay, showRemoteLyric } from '@/core/desktopLyric'
 import playerState from '@/store/player/state'
 import { updateNowPlayingTitles } from '@/plugins/player/utils'
@@ -32,16 +32,16 @@ export default async(setting: LX.AppSetting) => {
 
   if (setting['desktopLyric.enable']) {
     showDesktopLyric().catch(() => {
-      updateSetting({ 'desktopLyric.enable': false })
+      void updateSettingImmediate({ 'desktopLyric.enable': false })
     })
   }
   if (setting['player.isShowBluetoothLyric']) {
     showRemoteLyric(true).catch(() => {
-      updateSetting({ 'player.isShowBluetoothLyric': false })
+      void updateSettingImmediate({ 'player.isShowBluetoothLyric': false })
     })
   }
   onDesktopLyricPositionChange(position => {
-    updateSetting({
+    void updateSettingImmediate({
       'desktopLyric.position.x': position.x,
       'desktopLyric.position.y': position.y,
     })

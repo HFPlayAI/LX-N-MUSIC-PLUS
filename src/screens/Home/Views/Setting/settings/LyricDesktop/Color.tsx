@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useState } from 'react'
 import { TouchableOpacity, View } from 'react-native'
 
-import { updateSetting } from '@/core/common'
+import { updateSettingImmediate } from '@/core/common'
 import { setDesktopLyricTextColorValue } from '@/core/desktopLyric'
 import { useI18n } from '@/lang'
 import { useSettingValue } from '@/store/setting/hook'
@@ -90,9 +90,8 @@ export default memo(() => {
   const applyColor = useCallback((next: Rgb) => {
     const color = toHex(next)
     setRgb(next)
-    void setDesktopLyricTextColorValue(color).then(() => {
-      updateSetting({ 'desktopLyric.style.color': color })
-    })
+    void updateSettingImmediate({ 'desktopLyric.style.color': color })
+    void setDesktopLyricTextColorValue(color)
   }, [])
 
   const updateChannel = (key: keyof Rgb, value: number) => {

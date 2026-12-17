@@ -1,7 +1,7 @@
 import { memo, useCallback, useState } from 'react'
 import { View } from 'react-native'
 
-import { updateSetting } from '@/core/common'
+import { updateSettingImmediate } from '@/core/common'
 import { setDesktopLyricWindowSizeValue } from '@/core/desktopLyric'
 import { useI18n } from '@/lang'
 import { useSettingValue } from '@/store/setting/hook'
@@ -28,9 +28,8 @@ export default memo(() => {
   }, [])
   const handleSlidingComplete = useCallback<NonNullable<SliderProps['onSlidingComplete']>>(value => {
     if (height == value) return
-    void setDesktopLyricWindowSizeValue(width, value).then(() => {
-      updateSetting({ 'desktopLyric.windowHeight': value })
-    }).finally(() => {
+    void updateSettingImmediate({ 'desktopLyric.windowHeight': value })
+    void setDesktopLyricWindowSizeValue(width, value).finally(() => {
       setSliding(false)
     })
   }, [height, width])

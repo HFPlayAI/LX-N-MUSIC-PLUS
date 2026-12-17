@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { View } from 'react-native'
 
-import { updateSetting } from '@/core/common'
+import { updateSettingImmediate } from '@/core/common'
 import { setDesktopLyricBare } from '@/core/desktopLyric'
 import { useI18n } from '@/lang'
 import { useSettingValue } from '@/store/setting/hook'
@@ -13,9 +13,8 @@ export default memo(() => {
   const t = useI18n()
   const bare = useSettingValue('desktopLyric.bare')
   const update = (value: boolean) => {
-    void setDesktopLyricBare(value).then(() => {
-      updateSetting({ 'desktopLyric.bare': value })
-    })
+    void updateSettingImmediate({ 'desktopLyric.bare': value })
+    void setDesktopLyricBare(value)
   }
 
   return (
