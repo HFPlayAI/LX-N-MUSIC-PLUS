@@ -51,7 +51,6 @@ export {
   initial,
   isInitialized,
   setVolume,
-  setPlaybackRate,
 }
 
 export {
@@ -68,4 +67,10 @@ export {
   isEmpty,
   useBufferProgress,
   initTrackInfo,
+  setPlaybackRate,
+  setPitch,
+  setAudioOffload,
+  setConvolution,
+  setEqualizer,
+  setPanner,
 } from './utils'

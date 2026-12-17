@@ -225,6 +225,52 @@ declare global {
       'player.playbackRate': number
 
       /**
+       * 音调调整倍率，0.5 至 1.5
+       */
+      'player.soundEffect.pitchShifter.playbackRate': number
+
+      /**
+       * 环境混响脉冲文件名，空串表示关闭
+       */
+      'player.soundEffect.convolution.fileName': string
+
+      /**
+       * 环境混响原始音频增益，0 至 50，对应 0% 至 500%
+       */
+      'player.soundEffect.convolution.mainGain': number
+
+      /**
+       * 环境混响效果增益，0 至 50，对应 0% 至 500%
+       */
+      'player.soundEffect.convolution.sendGain': number
+
+      'player.soundEffect.biquadFilter.hz31': number
+      'player.soundEffect.biquadFilter.hz62': number
+      'player.soundEffect.biquadFilter.hz125': number
+      'player.soundEffect.biquadFilter.hz250': number
+      'player.soundEffect.biquadFilter.hz500': number
+      'player.soundEffect.biquadFilter.hz1000': number
+      'player.soundEffect.biquadFilter.hz2000': number
+      'player.soundEffect.biquadFilter.hz4000': number
+      'player.soundEffect.biquadFilter.hz8000': number
+      'player.soundEffect.biquadFilter.hz16000': number
+
+      /**
+       * 是否开启 3D 立体环绕
+       */
+      'player.soundEffect.panner.enable': boolean
+
+      /**
+       * 3D 环绕声音距离，内部除以 10 后使用
+       */
+      'player.soundEffect.panner.soundR': number
+
+      /**
+       * 3D 环绕速度，1 至 50
+       */
+      'player.soundEffect.panner.speed': number
+
+      /**
        * 缓存大小设置 unit MiB
        */
       'player.cacheSize': string

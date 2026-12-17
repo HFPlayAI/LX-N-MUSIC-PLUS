@@ -1,4 +1,5 @@
 import TrackPlayer, { Capability, Event, RepeatMode, State } from 'react-native-track-player'
+import { NativeModules } from 'react-native'
 import BackgroundTimer from 'react-native-background-timer'
 import { playMusic as handlePlayMusic } from './playList'
 import { existsFile, moveFile, privateStorageDirectoryPath, temporaryDirectoryPath } from '@/utils/fs'
@@ -167,7 +168,23 @@ export const setPause = async() => TrackPlayer.pause()
 // export const skipToNext = () => TrackPlayer.skipToNext()
 export const setCurrentTime = async(time: number) => TrackPlayer.seekTo(time)
 export const setVolume = async(num: number) => TrackPlayer.setVolume(num)
+const TrackPlayerModule = NativeModules.TrackPlayerModule as {
+  setPitch: (pitch: number) => Promise<void>
+  setAudioOffload: (enabled: boolean) => Promise<void>
+  setConvolution: (fileName: string, mainGain: number, sendGain: number) => Promise<void>
+  setEqualizer: (gains: number[]) => Promise<void>
+  setPanner: (enabled: boolean, soundR: number, speed: number) => Promise<void>
+}
 export const setPlaybackRate = async(num: number) => TrackPlayer.setRate(num)
+export const setPitch = async(pitch: number) => TrackPlayerModule.setPitch(pitch)
+export const setAudioOffload = async(enabled: boolean) => TrackPlayerModule.setAudioOffload(enabled)
+export const setConvolution = async(fileName: string, mainGain: number, sendGain: number) => {
+  return TrackPlayerModule.setConvolution(fileName, mainGain, sendGain)
+}
+export const setEqualizer = async(gains: number[]) => TrackPlayerModule.setEqualizer(gains)
+export const setPanner = async(enabled: boolean, soundR: number, speed: number) => {
+  return TrackPlayerModule.setPanner(enabled, soundR, speed)
+}
 export interface NowPlayingTitles {
   title?: string
   artist?: string

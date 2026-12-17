@@ -1,7 +1,7 @@
 {
   "name": "lx-music-mobile",
-  "version": "1.16.1",
-  "versionCode": 175,
+  "version": "1.17.0",
+  "versionCode": 176,
   "private": true,
   "scripts": {
     "dev": "react-native run-android --active-arch-only",
@@ -20,6 +20,7 @@
     "clear": "cd android && gradlew.bat clean",
     "clear:full": "git clean -fdx -e android/keystore.properties -e android/app/*.keystore",
     "build:theme": "node src/theme/themes/createThemes.js",
+    "postinstall": "node dependencies-patch.js && node native-patches/apply.js",
     "publish": "node publish"
   },
   "engines": {

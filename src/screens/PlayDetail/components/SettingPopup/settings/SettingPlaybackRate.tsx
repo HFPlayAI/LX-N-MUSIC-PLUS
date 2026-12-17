@@ -13,6 +13,7 @@ import { setPlaybackRate as setLyricPlaybackRate } from '@/core/lyric'
 import ButtonPrimary from '@/components/common/ButtonPrimary'
 import playerState from '@/store/player/state'
 import settingState from '@/store/setting/state'
+import { applySoundEffects } from '@/core/player/soundEffect'
 
 const MIN_VALUE = 60
 const MAX_VALUE = 200
@@ -30,12 +31,15 @@ export default () => {
   const handleValueChange: SliderProps['onValueChange'] = value => {
     value = Math.trunc(value)
     setSliderSize(value)
-    void setPlaybackRate(parseFloat((value / 100).toFixed(2)))
+    const rate = parseFloat((value / 100).toFixed(2))
+    void setPlaybackRate(rate)
+    void applySoundEffects(rate).catch(() => {})
   }
   const handleSlidingComplete: SliderProps['onSlidingComplete'] = value => {
     setSliding(false)
     value = Math.trunc(value)
     const rate = value / 100
+    void applySoundEffects(rate).catch(() => {})
     void setLyricPlaybackRate(rate)
     void updateMetaData(playerState.musicInfo, playerState.isPlay, true) // 更新通知栏的播放速率
     if (playbackRate == value) return
@@ -48,6 +52,7 @@ export default () => {
       void updateMetaData(playerState.musicInfo, playerState.isPlay, true) // 更新通知栏的播放速率
       void setLyricPlaybackRate(1)
     })
+    void applySoundEffects(1).catch(() => {})
     updateSetting({ 'player.playbackRate': 1 })
   }
 
