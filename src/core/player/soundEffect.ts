@@ -1,5 +1,4 @@
 import settingState from '@/store/setting/state'
-import { getData, saveData } from '@/plugins/storage'
 import {
   isInitialized,
   setAudioOffload,
@@ -42,9 +41,6 @@ export const freqsPreset = [
 
 export const SOUND_EFFECT_KEYS: Array<keyof LX.AppSetting> = [
   ...freqs.map(freq => `player.soundEffect.biquadFilter.hz${freq}` as const),
-  'player.soundEffect.panner.enable',
-  'player.soundEffect.panner.soundR',
-  'player.soundEffect.panner.speed',
   'player.playbackRate',
   'player.soundEffect.pitchShifter.playbackRate',
   'player.soundEffect.convolution.fileName',
@@ -52,48 +48,6 @@ export const SOUND_EFFECT_KEYS: Array<keyof LX.AppSetting> = [
   'player.soundEffect.convolution.sendGain',
   'player.isEnableAudioOffload',
 ]
-
-export interface ConvolutionPreset {
-  id: string
-  name: string
-  source: string
-  mainGain: number
-  sendGain: number
-}
-
-export interface EqualizerPreset {
-  id: string
-  name: string
-  hz31: number
-  hz62: number
-  hz125: number
-  hz250: number
-  hz500: number
-  hz1000: number
-  hz2000: number
-  hz4000: number
-  hz8000: number
-  hz16000: number
-}
-
-const CONVOLUTION_PRESET_KEY = '@sound_effect_convolution_presets'
-const EQUALIZER_PRESET_KEY = '@sound_effect_equalizer_presets'
-
-export const getConvolutionPresets = async(): Promise<ConvolutionPreset[]> => {
-  return (await getData<ConvolutionPreset[]>(CONVOLUTION_PRESET_KEY)) ?? []
-}
-
-export const saveConvolutionPresets = async(list: ConvolutionPreset[]) => {
-  await saveData(CONVOLUTION_PRESET_KEY, list)
-}
-
-export const getEqualizerPresets = async(): Promise<EqualizerPreset[]> => {
-  return (await getData<EqualizerPreset[]>(EQUALIZER_PRESET_KEY)) ?? []
-}
-
-export const saveEqualizerPresets = async(list: EqualizerPreset[]) => {
-  await saveData(EQUALIZER_PRESET_KEY, list)
-}
 
 export const applySoundEffects = async(rate = settingState.setting['player.playbackRate']) => {
   const setting = settingState.setting
@@ -105,12 +59,7 @@ export const applySoundEffects = async(rate = settingState.setting['player.playb
   )
   const gains = freqs.map(freq => setting[`player.soundEffect.biquadFilter.hz${freq}`])
   await setEqualizer(gains)
-  const panner = setting['player.soundEffect.panner.enable']
-  await setPanner(
-    panner,
-    setting['player.soundEffect.panner.soundR'] / 10,
-    setting['player.soundEffect.panner.speed'],
-  )
+  await setPanner(false, 0.5, 25)
   if (!isInitialized()) return
 
   const pitch = setting['player.soundEffect.pitchShifter.playbackRate']
@@ -118,7 +67,6 @@ export const applySoundEffects = async(rate = settingState.setting['player.playb
   const unchanged = rate == 1 &&
     pitch == 1 &&
     !fileName &&
-    !panner &&
     gains.every(gain => gain == 0)
   await setAudioOffload(setting['player.isEnableAudioOffload'] && unchanged)
 }
