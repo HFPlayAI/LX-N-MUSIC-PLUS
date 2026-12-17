@@ -33,6 +33,9 @@ export default forwardRef<MusicListType, MusicListProps>(({ componentId, playing
   const listRef = useRef<OnlineListType>(null)
   const headerRef = useRef<HeaderType>(null)
   const isUnmountedRef = useRef(false)
+  const refreshingRef = useRef(false)
+  const refreshSeqRef = useRef(0)
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const info = useListInfo()
 
   // 加载失败时的兜底：尝试本地缓存，命中则直接填充列表
@@ -126,6 +129,11 @@ export default forwardRef<MusicListType, MusicListProps>(({ componentId, playing
     isUnmountedRef.current = false
     return () => {
       isUnmountedRef.current = true
+      refreshingRef.current = false
+      if (refreshTimerRef.current) {
+        clearTimeout(refreshTimerRef.current)
+        refreshTimerRef.current = null
+      }
     }
   }, [])
 
@@ -136,18 +144,34 @@ export default forwardRef<MusicListType, MusicListProps>(({ componentId, playing
     void handlePlay(listDetailInfo.id, listDetailInfo.source, listDetailInfo.list, index)
   }
   const handleRefresh: OnlineListProps['onRefresh'] = () => {
+    if (refreshingRef.current) return
+    refreshingRef.current = true
+    const seq = ++refreshSeqRef.current
     const page = 1
     listRef.current?.setStatus('refreshing')
+    const finish = (status: 'end' | 'idle' | 'error') => {
+      if (seq != refreshSeqRef.current || isUnmountedRef.current) return
+      refreshingRef.current = false
+      if (refreshTimerRef.current) {
+        clearTimeout(refreshTimerRef.current)
+        refreshTimerRef.current = null
+      }
+      listRef.current?.setStatus(status)
+    }
+    refreshTimerRef.current = setTimeout(() => {
+      finish('error')
+    }, 10_000)
     getListDetail(songlistState.listDetailInfo.id, songlistState.listDetailInfo.source, page, true).then((listDetail) => {
+      if (seq != refreshSeqRef.current || isUnmountedRef.current) return
       const result = setListDetail(listDetail, songlistState.listDetailInfo.id, page)
-      if (isUnmountedRef.current) return
       listRef.current?.setList(result.list)
-      listRef.current?.setStatus(songlistState.listDetailInfo.maxPage <= page ? 'end' : 'idle')
       onListLoaded?.(result.list)
+      finish(songlistState.listDetailInfo.maxPage <= page ? 'end' : 'idle')
     }).catch(() => {
+      if (seq != refreshSeqRef.current || isUnmountedRef.current) return
       if (songlistState.listDetailInfo.list.length && page == 1) clearListDetail()
       onLoadError?.()
-      listRef.current?.setStatus('error')
+      finish('error')
     })
   }
   const handleLoadMore: OnlineListProps['onLoadMore'] = () => {

@@ -3,6 +3,10 @@
 > 本文件只记录本分支相对上游 [lyswhut/lx-music-mobile](https://github.com/lyswhut/lx-music-mobile) v1.9.2 的改动；上游完整历史见 [`CHANGELOG.md`](./CHANGELOG.md)。
 > 括号中的数字为 Android `versionCode`，实际 arm64-v8a 版本号为 `versionCode × 1000 + 3`。
 
+## v1.14.14（170）
+- 修复歌单详情页下拉刷新偶发卡住、刷新后所有按钮和歌曲无法点击的问题：改用 FlatList 内置刷新控制，增加防重复刷新、超时保护和所有路径下的刷新状态复位。
+- 修复咪咕平台歌曲封面全部不显示的问题：纠正封面地址判断错误，并统一补齐协议、域名和相对路径。
+
 ## v1.14.13（169）
 - 优化车机长歌曲列表滚动性能：把源可用性检查从每行独立订阅提升到列表层统一订阅，减少滚动时的事件监听开销。
 - 调整横屏歌曲列表渲染窗口：`windowSize` 降至 5、`maxToRenderPerBatch` 降至 3，保留 `removeClippedSubviews` 与固定行高布局；封面地址共享监听仅对缺封面的行启用。

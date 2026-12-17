@@ -1,6 +1,7 @@
 import { createHttpFetch } from './utils'
 import { filterMusicInfoList } from './musicInfo'
 import { formatPlayCount } from '../../index'
+import { getCoverUrl } from './picUrl'
 
 export default {
   /**
@@ -23,7 +24,7 @@ export default {
       source: 'mg',
       info: {
         name: listInfo.name,
-        img: listInfo.image,
+        img: getCoverUrl(listInfo.image),
         desc: listInfo.desc,
         author: listInfo.author,
         play_count: listInfo.play_count,

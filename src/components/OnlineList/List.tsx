@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, forwardRef, useImperativeHandle } from 'react'
-import { FlatList, type FlatListProps, RefreshControl, View } from 'react-native'
+import { FlatList, type FlatListProps, View } from 'react-native'
 
 // import { useMusicList } from '@/store/list/hook'
 import ListItem from './ListItem'
@@ -62,7 +62,6 @@ const List = forwardRef<ListType, ListProps>(({
   playingId,
 }, ref) => {
   // const t = useI18n()
-  const theme = useTheme()
   const flatListRef = useRef<FlatList>(null)
   const [currentList, setList] = useState<LX.Music.MusicInfoOnline[]>([])
   const [showSource, setShowSource] = useState(false)
@@ -219,13 +218,6 @@ const List = forwardRef<ListType, ListProps>(({
     const height = getItemHeight()
     return { length: height, offset: height * index, index }
   }
-  const refreshControl = useMemo(() => (
-    <RefreshControl
-      colors={[theme['c-primary']]}
-      // progressBackgroundColor={theme.primary}
-      refreshing={status == 'refreshing'}
-      onRefresh={onRefresh} />
-  ), [status, onRefresh, theme])
   const footerComponent = useMemo(() => {
     let label: FooterLabel
     switch (status) {
@@ -266,13 +258,12 @@ const List = forwardRef<ListType, ListProps>(({
       keyExtractor={getkey}
       getItemLayout={getItemLayout}
       extraData={`${currentPlayingId ?? ''}:${isShowCover ? '1' : '0'}`}
-      // onRefresh={onRefresh}
-      // refreshing={refreshing}
+      refreshing={status == 'refreshing'}
+      onRefresh={onRefresh}
       onEndReachedThreshold={0.5}
       onEndReached={handleLoadMore}
       progressViewOffset={progressViewOffset}
       ListHeaderComponent={ListHeaderComponent}
-      refreshControl={refreshControl}
       ListFooterComponent={footerComponent}
     />
   )
