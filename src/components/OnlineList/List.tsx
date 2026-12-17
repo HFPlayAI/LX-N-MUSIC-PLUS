@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, forwardRef, useImperativeHandle } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, forwardRef, useImperativeHandle } from 'react'
 import { FlatList, type FlatListProps, View } from 'react-native'
 
 // import { useMusicList } from '@/store/list/hook'
@@ -16,6 +16,7 @@ import Text from '@/components/common/Text'
 import { handlePlay } from './listAction'
 import { useSettingValue } from '@/store/setting/hook'
 import { usePlayerMusicInfo } from '@/store/player/hook'
+import { setListScrolling } from '@/utils/listMusicPic'
 
 type FlatListType = FlatListProps<LX.Music.MusicInfoOnline>
 
@@ -83,6 +84,14 @@ const List = forwardRef<ListType, ListProps>(({
   const playerMusicInfo = usePlayerMusicInfo()
   const currentPlayingId = playingId === undefined ? playerMusicInfo.id : playingId
   const isShowCover = rowInfo.isHorizontal && isShowCoverHorizontal
+  const t = useI18n()
+  const qualityLabels = useMemo(() => ({
+    flac24bit: t('quality_lossless_24bit'),
+    flac: t('quality_lossless'),
+    high: t('quality_high_quality'),
+  }), [t])
+  const scrollingKeyRef = useRef(Symbol('online-list'))
+  const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   // const currentListIdRef = useRef('')
   // console.log('render music list')
 
@@ -191,6 +200,23 @@ const List = forwardRef<ListType, ListProps>(({
     onLoadMore()
   }
 
+  const handleScroll = useCallback(() => {
+    setListScrolling(scrollingKeyRef.current, true)
+    if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current)
+    scrollTimerRef.current = setTimeout(() => {
+      scrollTimerRef.current = null
+      setListScrolling(scrollingKeyRef.current, false)
+    }, 150)
+  }, [])
+
+  useEffect(() => {
+    const key = scrollingKeyRef.current
+    return () => {
+      if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current)
+      setListScrolling(key, false)
+    }
+  }, [])
+
 
   const renderItem: FlatListType['renderItem'] = ({ item, index }) => (
     <ListItem
@@ -206,6 +232,7 @@ const List = forwardRef<ListType, ListProps>(({
       isShowInterval={isShowInterval}
       isShowCover={isShowCover}
       playingId={currentPlayingId}
+      qualityLabels={qualityLabels}
     />
   )
   const getkey: FlatListType['keyExtractor'] = item => item.id
@@ -249,9 +276,9 @@ const List = forwardRef<ListType, ListProps>(({
       data={currentList}
       numColumns={rowInfo.rowNum}
       horizontal={false}
-      maxToRenderPerBatch={3}
+      maxToRenderPerBatch={2}
       // updateCellsBatchingPeriod={80}
-      windowSize={5}
+      windowSize={4}
       removeClippedSubviews={true}
       initialNumToRender={12}
       renderItem={renderItem}
@@ -265,6 +292,8 @@ const List = forwardRef<ListType, ListProps>(({
       progressViewOffset={progressViewOffset}
       ListHeaderComponent={ListHeaderComponent}
       ListFooterComponent={footerComponent}
+      onScroll={handleScroll}
+      scrollEventThrottle={48}
     />
   )
 })

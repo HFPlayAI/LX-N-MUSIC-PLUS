@@ -18,6 +18,7 @@ interface Task {
 
 const queue: Task[] = []
 const failedIds = new Map<string, ReturnType<typeof setTimeout>>()
+const scrollingKeys = new Set<unknown>()
 let running = 0
 
 let pics = new Map<string, string>()
@@ -46,6 +47,7 @@ const markFailed = (id: string) => {
 }
 
 const runQueue = () => {
+  if (scrollingKeys.size) return
   while (running < MAX_CONCURRENT && queue.length) {
     const task = queue.shift()!
     if (task.cancelled) continue
@@ -66,6 +68,12 @@ const runQueue = () => {
       runQueue()
     })
   }
+}
+
+export const setListScrolling = (key: unknown, isScrolling: boolean) => {
+  if (isScrolling) scrollingKeys.add(key)
+  else scrollingKeys.delete(key)
+  if (!isScrolling && !scrollingKeys.size) runQueue()
 }
 
 export const getListMusicPic = (

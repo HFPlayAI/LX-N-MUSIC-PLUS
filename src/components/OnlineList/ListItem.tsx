@@ -6,7 +6,6 @@ import Badge, { type BadgeType } from '@/components/common/Badge'
 import { Icon } from '@/components/common/Icon'
 import MusicListCover from '@/components/common/MusicListCover'
 import PlayingIcon from '@/components/common/PlayingIcon'
-import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
 import { scaleSizeH } from '@/utils/pixelRatio'
 import { LIST_ITEM_HEIGHT, LIST_ITEM_HEIGHT_HORIZONTAL } from '@/config/constant'
@@ -17,26 +16,31 @@ const ITEM_HEIGHT_VERTICAL = scaleSizeH(LIST_ITEM_HEIGHT)
 const ITEM_HEIGHT_HORIZONTAL = scaleSizeH(LIST_ITEM_HEIGHT_HORIZONTAL)
 export const ITEM_HEIGHT = ITEM_HEIGHT_VERTICAL
 
-const useQualityTag = (musicInfo: LX.Music.MusicInfoOnline) => {
-  const t = useI18n()
+interface QualityLabels {
+  flac24bit: string
+  flac: string
+  high: string
+}
+
+const getQualityTag = (musicInfo: LX.Music.MusicInfoOnline, labels: QualityLabels) => {
   let info: { type: BadgeType | null, text: string } = { type: null, text: '' }
   // 容错：异常数据可能缺失 meta._qualitys
   const qualitys = (musicInfo.meta as any)?._qualitys ?? {}
   if (qualitys.flac24bit) {
     info.type = 'secondary'
-    info.text = t('quality_lossless_24bit')
+    info.text = labels.flac24bit
   } else if (qualitys.flac ?? qualitys.ape) {
     info.type = 'secondary'
-    info.text = t('quality_lossless')
+    info.text = labels.flac
   } else if (qualitys['320k']) {
     info.type = 'tertiary'
-    info.text = t('quality_high_quality')
+    info.text = labels.high
   }
 
   return info
 }
 
-export default memo(({ item, index, showSource, onPress, onLongPress, onShowMenu, selectedList, rowInfo, isShowAlbumName, isShowInterval, isShowCover, playingId }: {
+export default memo(({ item, index, showSource, onPress, onLongPress, onShowMenu, selectedList, rowInfo, isShowAlbumName, isShowInterval, isShowCover, playingId, qualityLabels }: {
   item: LX.Music.MusicInfoOnline
   index: number
   showSource?: boolean
@@ -49,6 +53,7 @@ export default memo(({ item, index, showSource, onPress, onLongPress, onShowMenu
   isShowInterval: boolean
   isShowCover: boolean
   playingId?: string | null
+  qualityLabels: QualityLabels
 }) => {
   const theme = useTheme()
   // 方向由列表 mount 时锁定的 rowInfo 提供，与 getItemLayout 用同一份布局信息
@@ -66,7 +71,7 @@ export default memo(({ item, index, showSource, onPress, onLongPress, onShowMenu
       })
     }
   }
-  const tagInfo = useQualityTag(item)
+  const tagInfo = getQualityTag(item, qualityLabels)
 
   const singer = `${item.singer}${isShowAlbumName && item.meta.albumName ? ` · ${item.meta.albumName}` : ''}`
 
@@ -104,6 +109,7 @@ export default memo(({ item, index, showSource, onPress, onLongPress, onShowMenu
     prevProps.isShowInterval === nextProps.isShowInterval &&
     prevProps.isShowCover === nextProps.isShowCover &&
     prevProps.playingId === nextProps.playingId &&
+    prevProps.qualityLabels === nextProps.qualityLabels &&
     nextProps.selectedList.includes(nextProps.item) == prevProps.selectedList.includes(nextProps.item)
   )
 })

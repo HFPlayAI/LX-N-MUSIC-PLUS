@@ -14,6 +14,7 @@ import type { Position } from './ListMenu'
 import type { SelectMode } from './MultipleModeBar'
 import { useActiveListId } from '@/store/list/hook'
 import { useSettingValue } from '@/store/setting/hook'
+import { setListScrolling } from '@/utils/listMusicPic'
 
 type FlatListType = FlatListProps<LX.Music.MusicInfo>
 
@@ -49,6 +50,8 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
   const flatListRef = useRef<FlatList>(null)
   const [currentList, setList] = useState<LX.List.ListMusics>([])
   const listFirstScrollRef = useRef(false)
+  const scrollingKeyRef = useRef(Symbol('mylist'))
+  const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const isMultiSelectModeRef = useRef(false)
   const selectModeRef = useRef<SelectMode>('single')
   const prevSelectIndexRef = useRef(-1)
@@ -68,6 +71,14 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
     global.state_event.on('apiSourceUpdated', handleUpdate)
     return () => {
       global.state_event.off('apiSourceUpdated', handleUpdate)
+    }
+  }, [])
+
+  useEffect(() => {
+    const key = scrollingKeyRef.current
+    return () => {
+      if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current)
+      setListScrolling(key, false)
     }
   }, [])
 
@@ -251,6 +262,12 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
   }
 
   const handleScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    setListScrolling(scrollingKeyRef.current, true)
+    if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current)
+    scrollTimerRef.current = setTimeout(() => {
+      scrollTimerRef.current = null
+      setListScrolling(scrollingKeyRef.current, false)
+    }, 150)
     if (listFirstScrollRef.current) {
       listFirstScrollRef.current = false
       return
@@ -286,17 +303,18 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
       onScroll={handleScroll}
       style={styles.list}
       data={currentList}
-      maxToRenderPerBatch={3}
+      maxToRenderPerBatch={2}
       numColumns={rowInfo.current.rowNum}
       horizontal={false}
       // updateCellsBatchingPeriod={80}
-      windowSize={5}
+      windowSize={4}
       removeClippedSubviews={true}
       initialNumToRender={12}
       renderItem={renderItem}
       keyExtractor={getkey}
       extraData={`${activeIndex}:${apiSourceVersion}`}
       getItemLayout={getItemLayout}
+      scrollEventThrottle={48}
     />
   )
 })
