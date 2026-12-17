@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 
 import Image from './Image'
-import { getPicUrl } from '@/core/music/online'
+import { getPicPath } from '@/core/music'
 import { scaleSizeH } from '@/utils/pixelRatio'
 
 const COVER_SIZE = scaleSizeH(32)
@@ -39,7 +39,7 @@ async function withRequestSlot<T>(task: () => Promise<T>): Promise<T> {
   }
 }
 
-const loadCoverUrl = async(musicInfo: LX.Music.MusicInfoOnline) => {
+const loadCoverUrl = async(musicInfo: LX.Music.MusicInfo) => {
   const key = getMusicKey(musicInfo)
   const cached = coverUrlCache.get(key)
   if (cached) return cached
@@ -47,13 +47,15 @@ const loadCoverUrl = async(musicInfo: LX.Music.MusicInfoOnline) => {
   if (pending) return pending
 
   const request = withRequestSlot(async() => {
-    return getPicUrl({
+    return getPicPath({
       musicInfo,
       isRefresh: false,
-      allowToggleSource: false,
     })
   }).then((url) => {
-    if (url) coverUrlCache.set(key, url)
+    if (url) {
+      coverUrlCache.set(key, url)
+      if (musicInfo.meta.picUrl !== url) musicInfo.meta.picUrl = url
+    }
     return url
   }).finally(() => {
     pendingRequests.delete(key)

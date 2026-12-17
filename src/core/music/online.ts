@@ -15,6 +15,8 @@ import {
   getCachedLyricInfo,
 } from './utils'
 
+const coverUrlCache = new Map<string, string>()
+
 /* export const setMusicUrl = ({ musicInfo, type, url }: {
   musicInfo: LX.Music.MusicInfo
   type: LX.Quality
@@ -70,11 +72,20 @@ export const getPicUrl = async({ musicInfo, listId, isRefresh, allowToggleSource
   allowToggleSource?: boolean
   onToggleSource?: (musicInfo?: LX.Music.MusicInfoOnline) => void
 }): Promise<string> => {
-  if (musicInfo.meta.picUrl && !isRefresh) return musicInfo.meta.picUrl
+  const coverKey = `${musicInfo.source}:${musicInfo.id}`
+  if (!isRefresh) {
+    const cachedUrl = musicInfo.meta.picUrl ? musicInfo.meta.picUrl : coverUrlCache.get(coverKey)
+    if (cachedUrl) {
+      if (!musicInfo.meta.picUrl) musicInfo.meta.picUrl = cachedUrl
+      return cachedUrl
+    }
+  }
   return handleGetOnlinePicUrl({ musicInfo, onToggleSource, isRefresh, allowToggleSource }).then(({ url, musicInfo: targetMusicInfo, isFromCache }) => {
-    // picRequest = null
-    if (listId) {
+    if (url) {
+      coverUrlCache.set(coverKey, url)
       musicInfo.meta.picUrl = url
+    }
+    if (listId) {
       void updateListMusics([{ id: listId, musicInfo }])
     }
     // savePic({ musicInfo, url, listId })
