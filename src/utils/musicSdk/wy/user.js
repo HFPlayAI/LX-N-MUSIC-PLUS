@@ -23,18 +23,30 @@ const saveWyUidCache = async(hashedCookie, uid, vipType, profile) => {
 // 保留全量登录相关字段（MUSIC_U / MUSIC_R_T / MUSIC_A / __csrf / os ...），
 // 供续期后回写，避免像扫码登录那样只留白名单字段。
 const KEEP_COOKIE_NAME = /^(MUSIC_U|MUSIC_R_T|MUSIC_R_TT|MUSIC_A_T|MUSIC_A|__csrf|os|osver|appver|channel|deviceId|NMTID)$/i
-const parseSetCookie = (headers) => {
-  const setCookie = headers?.['set-cookie'] || headers?.['Set-Cookie']
-  if (!setCookie) return {}
-  const raw = Array.isArray(setCookie) ? setCookie.join(', ') : String(setCookie)
+const parseCookieText = (text) => {
   const map = {}
-  raw.split(/[;,]\s*/).forEach(pair => {
+  String(text || '').split(';').forEach(pair => {
     const idx = pair.indexOf('=')
     if (idx <= 0) return
     const name = pair.slice(0, idx).trim()
     const value = pair.slice(idx + 1).trim()
-    if (KEEP_COOKIE_NAME.test(name) && value && !map[name]) map[name] = value
+    if (KEEP_COOKIE_NAME.test(name) && value) map[name] = value
   })
+  return map
+}
+
+const parseSetCookie = (headers) => {
+  const setCookie = headers?.['set-cookie'] || headers?.['Set-Cookie']
+  if (!setCookie) return {}
+  const raw = Array.isArray(setCookie) ? setCookie.join('; ') : String(setCookie)
+  const map = {}
+  const regexp = /(?:^|[;,]\s*)([A-Za-z_][\w-]*)=([^;,\s]+)/g
+  let match
+  while ((match = regexp.exec(raw)) !== null) {
+    const name = match[1]
+    const value = match[2]
+    if (KEEP_COOKIE_NAME.test(name) && value && !map[name]) map[name] = value
+  }
   return map
 }
 
@@ -156,6 +168,47 @@ export default {
         throw error
       }
     }
+  },
+
+  async validateCookie(cookie, retryNum = 0) {
+    if (!cookie) throw new Error('Cookie is required to validate profile')
+    const maxRetries = 2
+    const retryDelay = 200
+    try {
+      const csrfToken = (cookie.match(/_csrf=([^(;|$)]+)/) || [])[1]
+      const { body, statusCode } = await httpFetch('https://music.163.com/weapi/nuser/account/get', {
+        method: 'post',
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36 Edg/108.0.1462.54',
+          origin: 'https://music.163.com',
+          Referer: 'https://music.163.com',
+          cookie,
+        },
+        form: weapi({
+          csrf_token: csrfToken || '',
+        }),
+      }).promise
+      if (statusCode !== 200 || body.code !== 200 || !body.account) {
+        throw new Error(`登录已过期或Cookie无效(服务端code ${body?.code ?? statusCode})`)
+      }
+      return {
+        uid: String(body.account.id),
+        nickname: body.profile?.nickname || '',
+        avatarUrl: body.profile?.avatarUrl || '',
+        vipType: body.account.vipType || 0,
+      }
+    } catch (error) {
+      if (retryNum < maxRetries) {
+        await new Promise(resolve => setTimeout(resolve, retryDelay))
+        return this.validateCookie(cookie, retryNum + 1)
+      }
+      throw error
+    }
+  },
+
+  invalidateUidCache(cookie) {
+    if (cookie) uidCache.delete(toMD5(cookie))
   },
 
   async likeSong(songId, like, retryNum = 0) {
@@ -707,8 +760,9 @@ export default {
         }),
       })
       const { body, statusCode } = await requestObj.promise
-      if (statusCode !== 200 || (body && body.code != null && body.code !== 200)) {
-        throw new Error((body && (body.message || body.msg)) || '歌曲打点失败')
+      if (statusCode !== 200 || body?.code !== 200) {
+        const reason = body?.message || body?.msg || body?.data || '无响应说明'
+        throw new Error(`歌曲打点失败(HTTP ${statusCode}, code ${body?.code ?? 'unknown'}): ${reason}`)
       }
       return body
     }
@@ -824,32 +878,33 @@ export default {
     const retryDelay = 300
     if (!cookie) throw new Error('Cookie is required to refresh token')
     try {
-      const deviceId = 'pyncm!'
-      const header = JSON.stringify({
+      const cookieMap = parseCookieText(cookie)
+      const deviceId = cookieMap.deviceId || scrobbleDeviceId
+      const identity = {
         os: 'iPhone OS',
-        appver: '10.0.0',
-        osver: '16.2',
+        appver: '9.6.20',
+        osver: '27.0',
         channel: 'distribution',
         deviceId,
-        requestId: String(Math.floor(Math.random() * 10000000) + 20000000),
-      })
-      const requestCookie = mergeCookieString(cookie, {
-        os: 'iPhone OS',
-        appver: '10.0.0',
-        osver: '16.2',
-        channel: 'distribution',
-        deviceId,
-      })
-      const { body, statusCode, headers } = await httpFetch('https://music.163.com/eapi/login/token/refresh', {
+      }
+      const header = {
+        ...identity,
+        __csrf: cookieMap.__csrf || '',
+        requestId: `${Date.now()}_${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`,
+      }
+      if (cookieMap.MUSIC_U) header.MUSIC_U = cookieMap.MUSIC_U
+      if (cookieMap.MUSIC_A) header.MUSIC_A = cookieMap.MUSIC_A
+      const requestCookie = mergeCookieString(cookie, identity)
+      const { body, statusCode, headers } = await httpFetch('https://interface.music.163.com/eapi/login/token/refresh', {
         method: 'post',
         binary: true,
         headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36 Chrome/91.0.4472.164 NeteaseMusicDesktop/2.10.2.200154',
-          origin: 'https://music.163.com',
+          'User-Agent': 'NeteaseMusic 9.6.20/7636 (iPhone; iOS 27.0; zh_CN)',
+          origin: 'https://interface.music.163.com',
           Referer: '',
           cookie: requestCookie,
         },
-        form: eapiRaw('/api/login/token/refresh', { header }),
+        form: eapiRaw('/api/login/token/refresh', { header, e_r: false }),
       }).promise
 
       if (statusCode !== 200) throw new Error(`续期请求失败(HTTP ${statusCode})`)
@@ -882,15 +937,23 @@ export default {
         throw new Error(`续期失败(服务端code ${result.code})`)
       }
 
-      const patch = parseSetCookie(headers)
-      const newMusicU = patch.MUSIC_U
-      if (!newMusicU) throw new Error('续期响应未返回新 MUSIC_U（凭证可能已过期，需重新登录）')
-
-      const oldMusicU = (cookie.match(/MUSIC_U=([^;]+)/) || [])[1]
+      let bodyCookie = {}
+      if (typeof result?.cookie === 'string') {
+        bodyCookie = parseCookieText(result.cookie)
+      } else if (Array.isArray(result?.cookie)) {
+        bodyCookie = parseSetCookie({ 'set-cookie': result.cookie })
+      }
+      const patch = { ...bodyCookie, ...parseSetCookie(headers) }
+      const oldMap = parseCookieText(cookie)
       const mergedCookie = mergeCookieString(cookie, patch)
-      // 清掉 uid 缓存，避免续期后仍命中旧的 profile
-      if (oldMusicU && oldMusicU !== newMusicU) uidCache.delete(toMD5(cookie))
-      return { cookie: mergedCookie, changed: oldMusicU !== newMusicU }
+      const mergedMap = parseCookieText(mergedCookie)
+      const changed = ['MUSIC_U', 'MUSIC_A', 'MUSIC_A_T', 'MUSIC_R_T', 'MUSIC_R_TT', '__csrf']
+        .some(name => oldMap[name] !== mergedMap[name])
+      if (changed) {
+        // 清掉 uid 缓存，避免续期后仍命中旧的 profile
+        uidCache.delete(toMD5(cookie))
+      }
+      return { cookie: mergedCookie, changed }
     } catch (error) {
       if (retryNum < maxRetries) {
         await new Promise(resolve => setTimeout(resolve, retryDelay))

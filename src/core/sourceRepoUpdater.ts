@@ -13,7 +13,7 @@ import { unzipFile } from '@/utils/nativeModules/utils'
 import { httpFetch } from '@/utils/request'
 import { importUserApi, removeUserApi } from '@/core/userApi'
 import { setApiSource } from '@/core/apiSource'
-import { runMergeSources, MERGED_API_NAME } from '@/core/mergeSource/mergeSources'
+import { isMergingSources, loadMergeResult, runMergeSources, MERGED_API_NAME } from '@/core/mergeSource/mergeSources'
 import { state as userApiState } from '@/store/userApi'
 import settingState from '@/store/setting/state'
 import { toast } from '@/utils/tools'
@@ -802,6 +802,7 @@ export const getSourceRepoLastState = async(): Promise<SourceRepoLastState> => {
 
 export const checkAndUpdateSourceRepo = async(options: UpdateOptions = {}): Promise<SourceRepoUpdateResult> => {
   if (running) throw new Error('正在检查音源更新，请稍候')
+  if (isMergingSources()) throw new Error('正在合并优质源，请稍候')
   running = true
   const report = (text: string) => {
     options.onProgress?.(text)
@@ -930,7 +931,7 @@ export const checkAndUpdateSourceRepo = async(options: UpdateOptions = {}): Prom
 
 const runAutoCheck = async(force = false) => {
   if (!settingState.setting['common.sourceRepoAutoUpdate']) return
-  if (running) return
+  if (running || isMergingSources()) return
   const state = await loadState()
   if (!force && state.checkedAt > 0 && Date.now() - state.checkedAt < AUTO_CHECK_INTERVAL) return
   try {
@@ -941,13 +942,32 @@ const runAutoCheck = async(force = false) => {
   }
 }
 
+const AUTO_MERGE_INTERVAL = 24 * 60 * 60 * 1000
+const runAutoMerge = async() => {
+  if (!settingState.setting['common.sourceRepoAutoMergeSchedule']) return
+  if (running || isMergingSources()) return
+  const last = await loadMergeResult()
+  if (last?.mergedAt && Date.now() - last.mergedAt < AUTO_MERGE_INTERVAL) return
+  try {
+    const result = await runMergeSources()
+    toast(`自动合并优质源完成：${result.hitCount}/${result.outcomes.length} 个平台达标`, 'long')
+  } catch (err) {
+    console.warn('[source-repo] auto merge failed:', err instanceof Error ? err.message : String(err))
+  }
+}
+
+const runAutoTasks = async() => {
+  await runAutoCheck()
+  await runAutoMerge()
+}
+
 export const initSourceRepoAutoUpdate = () => {
   if (autoStartTimer != null || autoTimer != null) return
   autoStartTimer = BackgroundTimer.setTimeout(() => {
     autoStartTimer = null
-    void runAutoCheck()
+    void runAutoTasks()
     autoTimer = BackgroundTimer.setInterval(() => {
-      void runAutoCheck()
+      void runAutoTasks()
     }, AUTO_CHECK_TIMER_INTERVAL)
   }, AUTO_CHECK_START_DELAY)
 }

@@ -55,19 +55,10 @@ export const eapi = (url, object) => {
   }
 }
 
-// EAPI 新接口要求对原始 UTF-8 数据做 PKCS7 填充后 AES-ECB 加密（不再先 base64）。
-// 兼容 /eapi/login/token/refresh 等仍在使用的新版 EAPI 接口。
 export const eapiRaw = (url, object) => {
-  const text = typeof object === 'object' ? JSON.stringify(object) : object
-  const message = `nobody${url}use${text}md5forencrypt`
-  const digest = toMD5(message)
-  const data = `${url}-36cd479b6b5-${text}-36cd479b6b5-${digest}`
-  const raw = Buffer.from(data, 'utf8')
-  const padSize = 16 - (raw.length % 16)
-  const padded = Buffer.concat([raw, Buffer.alloc(padSize, padSize)])
-  return {
-    params: Buffer.from(aesEncrypt(padded.toString('base64'), AES_MODE.ECB_128_NoPadding, eapiKey, ''), 'base64').toString('hex').toUpperCase(),
-  }
+  // 原生 AES 的 "AES" 模式本身已经执行 PKCS5/PKCS7 填充；
+  // 这里不能再次手动补块，否则服务端 EAPI 解密会多出一整块填充数据。
+  return eapi(url, object)
 }
 
 export const eapiDecrypt = cipherBuffer => {

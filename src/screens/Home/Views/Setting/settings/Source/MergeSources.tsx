@@ -9,6 +9,7 @@ import { updateSetting } from '@/core/common'
 import { useUserApiList } from '@/store/userApi'
 import { usePlayMusicInfo } from '@/store/player/hook'
 import { getPlayQuality } from '@/core/music/utils'
+import { isSourceRepoUpdating } from '@/core/sourceRepoUpdater'
 import {
   runMergeSources, loadMergeResult, restoreBeforeMerge, MergeCancelledError,
   PLATFORM_LABELS, MERGED_API_NAME, SPEED_LIMIT_OPTIONS, MERGE_PLATFORMS,
@@ -75,6 +76,10 @@ export default memo(() => {
   const qualityLabel = QUALITY_LABELS[quality] ?? String(quality ?? '128K').toUpperCase()
 
   const handleMerge = useCallback(async() => {
+    if (isSourceRepoUpdating()) {
+      toast('后台正在更新音源，请稍候', 'long')
+      return
+    }
     const ok = await confirmDialog({
       title: '合并优质源',
       message: `按「当前音源 → 列表顺序」逐个检查全部自定义源；只测还没拿下的平台，${MERGE_PLATFORMS.length} 个平台全部达标立即停止。\n\n每平台独立从该平台内置歌单随机抽 1 首歌测试，不会拿当前播放歌曲去测其它平台。\n\n判定：在所选音质 ${quality} 取链成功且响应 < ${speedLimit}ms。高于 ${quality} 的档位不测。\n\n合并过程会临时切换音源，可能打断正在播放的歌曲。`,

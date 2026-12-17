@@ -55,7 +55,12 @@ declare global {
       'common.wy_cookie_at': number
 
       /**
-       * 是否自动续期网易云登录态（定时 + 启动前刷新）
+       * 最近一次尝试刷新网易云凭证的时间（毫秒时间戳）
+       */
+      'common.wy_refresh_checked_at': number
+
+      /**
+       * 是否定时检查网易云登录态，并在服务端支持时尝试刷新凭证
        */
       'common.wy_auto_refresh': boolean
 
@@ -78,6 +83,11 @@ declare global {
        * 更新音源后，若当前使用「合并优质源」，是否自动重新合并
        */
       'common.sourceRepoAutoMerge': boolean
+
+      /**
+       * 启动后自动合并优质源，并将成功合并时间作为 24 小时周期起点
+       */
+      'common.sourceRepoAutoMergeSchedule': boolean
 
       /**
        * 音源名称类型，原名、别名

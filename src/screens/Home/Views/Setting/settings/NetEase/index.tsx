@@ -377,6 +377,7 @@ const AutoRefreshSection = () => {
   const theme = useTheme()
   const autoRefresh = useSettingValue('common.wy_auto_refresh')
   const cookieAt = useSettingValue('common.wy_cookie_at')
+  const refreshCheckedAt = useSettingValue('common.wy_refresh_checked_at')
   const { wy_profile } = useWyUserState()
   const [busy, setBusy] = useState(false)
 
@@ -393,22 +394,26 @@ const AutoRefreshSection = () => {
   }
 
   const lastText = cookieAt
-    ? `上次登录/续期：${new Date(cookieAt).toLocaleString()}`
-    : '尚未记录登录时间（下次续期后显示）'
+    ? `上次登录/凭证更新：${new Date(cookieAt).toLocaleString()}`
+    : '尚未记录登录时间'
+  const lastCheckText = refreshCheckedAt
+    ? `上次检查凭证：${new Date(refreshCheckedAt).toLocaleString()}`
+    : ''
 
   return (
     <View>
       <CheckBoxItem
         check={autoRefresh}
         onChange={handleToggle}
-        label={'自动续期登录（推荐）'}
+        label={'定时检查登录状态（每 6 小时）'}
       />
       <Text size={12} color={theme['c-font-label']} style={styles.howto}>
-        {'开启后每 6 小时检查一次，在凭证过期前自动换新，避免十天左右掉登录'}
+        {'定时检查登录是否有效；若服务端下发新凭证会自动保存。网页/二维码登录 Cookie 可能无法通过刷新接口延长有效期，到期后仍需重新登录。'}
       </Text>
       <Text size={12} color={theme['c-font-label']} style={styles.howto}>{lastText}</Text>
+      {lastCheckText ? <Text size={12} color={theme['c-font-label']} style={styles.howto}>{lastCheckText}</Text> : null}
       <Btn onPress={() => { void handleRefreshNow() }} disabled={!wy_profile || busy}>
-        {busy ? '续期中...' : '立即刷新凭证'}
+        {busy ? '检查中...' : '刷新并检查凭证'}
       </Btn>
     </View>
   )

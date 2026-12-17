@@ -30,6 +30,7 @@ export default memo(() => {
   const theme = useTheme()
   const autoUpdate = useSettingValue('common.sourceRepoAutoUpdate')
   const autoMerge = useSettingValue('common.sourceRepoAutoMerge')
+  const autoMergeSchedule = useSettingValue('common.sourceRepoAutoMergeSchedule')
   const [running, setRunning] = useState(false)
   const [testingMirrors, setTestingMirrors] = useState(false)
   const [progress, setProgress] = useState('')
@@ -136,6 +137,11 @@ export default memo(() => {
         check={autoMerge}
         label="当前使用「合并优质源」时，更新后自动重新合并"
         onChange={(enable) => { updateSetting({ 'common.sourceRepoAutoMerge': enable }) }}
+      />
+      <CheckBoxItem
+        check={autoMergeSchedule}
+        label="启动后自动合并优质源（每 24 小时）"
+        onChange={(enable) => { updateSetting({ 'common.sourceRepoAutoMergeSchedule': enable }) }}
       />
 
       {progress ? <Text size={11} color={theme['c-font-label']} style={styles.line}>进度：{progress}</Text> : null}

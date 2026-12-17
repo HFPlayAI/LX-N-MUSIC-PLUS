@@ -61,6 +61,8 @@ export interface MergeResult {
   quality: string
   speedLimit: number
   at: string
+  /** 最近一次合并成功时间（毫秒时间戳），用于 24 小时自动调度 */
+  mergedAt: number
   outcomes: MergeOutcome[]
   embedded: string[]
   mergedApiId: string
@@ -122,6 +124,8 @@ export class MergeCancelledError extends Error {
 }
 
 const getApis = (): Record<string, ProbeApi> => global.lx.apis as unknown as Record<string, ProbeApi>
+const mergeState = { running: false }
+export const isMergingSources = () => mergeState.running
 
 /** 切到指定自定义源并等它 init 完成（切源会销毁/重建唯一的 QuickJS 实例） */
 const switchTo = async(id: string): Promise<boolean> => {
@@ -184,6 +188,7 @@ export const normalizeMergeResult = (raw: unknown): MergeResult | null => {
     quality: String(r.quality ?? '128k'),
     speedLimit: Number(r.speedLimit) || DEFAULT_SPEED_LIMIT,
     at: String(r.at ?? ''),
+    mergedAt: Number(r.mergedAt) || 0,
     outcomes,
     embedded: Array.isArray(r.embedded) ? r.embedded.map(String) : [],
     mergedApiId: String(r.mergedApiId ?? ''),
@@ -221,7 +226,7 @@ export const clearMergeResult = async() => removeData(MERGE_RESULT_KEY)
  * 会临时把 common.apiSource 切到各个候选源（可能打断正在播放的歌），结束后切到新生成的合并源；
  * 出错或取消时还原到合并前的源。
  */
-export const runMergeSources = async(options: MergeOptions = {}): Promise<MergeResult> => {
+const runMergeSourcesInternal = async(options: MergeOptions = {}): Promise<MergeResult> => {
   const { onProgress, isCancelled } = options
   const speedLimit = getSpeedLimit()
   const activeId = settingState.setting['common.apiSource'] || ''
@@ -340,6 +345,7 @@ export const runMergeSources = async(options: MergeOptions = {}): Promise<MergeR
       quality,
       speedLimit,
       at,
+      mergedAt: Date.now(),
       outcomes,
       embedded: usedIds.map(nameOf),
       mergedApiId: info.id,
@@ -364,6 +370,16 @@ export const runMergeSources = async(options: MergeOptions = {}): Promise<MergeR
       if (originalId && originalId !== settingState.setting['common.apiSource']) setApiSource(originalId)
     } catch { /* ignore */ }
     throw err
+  }
+}
+
+export const runMergeSources = async(options: MergeOptions = {}): Promise<MergeResult> => {
+  if (mergeState.running) throw new Error('正在合并优质源，请稍候')
+  mergeState.running = true
+  try {
+    return await runMergeSourcesInternal(options)
+  } finally {
+    mergeState.running = false
   }
 }
 

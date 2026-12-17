@@ -8,7 +8,7 @@ import { exitApp } from '@/core/common'
 import { getCurrentTrack, getCurrentTrackId } from './playList'
 import { pause, play, playNext, playPrev } from '@/core/player/player'
 import { allowSkipAction } from '@/core/player/skipGuard'
-import { handleTrackChanged, handleQueueEnded } from '@/core/wyScrobble'
+import { handlePlaybackPaused, handlePlaybackStopped, handleTrackChanged, handleQueueEnded } from '@/core/wyScrobble'
 import { reportVoiceState } from '@/utils/nativeModules/voice'
 
 let isInitialized = false
@@ -67,6 +67,7 @@ const registerPlaybackService = async() => {
 
   TrackPlayer.addEventListener(TPEvent.RemoteStop, () => {
     // console.log('remote-stop')
+    handlePlaybackStopped()
     void handleExitApp('Remote Stop')
   })
 
@@ -85,6 +86,7 @@ const registerPlaybackService = async() => {
 
   TrackPlayer.addEventListener(TPEvent.PlaybackError, async(err: any) => {
     console.log('playback-error', err)
+    handlePlaybackStopped()
     global.app_event.error()
     global.app_event.playerError()
   })
@@ -102,10 +104,16 @@ const registerPlaybackService = async() => {
         // console.log('state', 'State.NONE')
         break
       case TPState.Ready:
-      case TPState.Stopped:
       case TPState.Paused:
         global.app_event.playerPause()
         global.app_event.pause()
+        handlePlaybackPaused()
+        void reportVoiceTrack(false)
+        break
+      case TPState.Stopped:
+        global.app_event.playerPause()
+        global.app_event.pause()
+        handlePlaybackStopped()
         void reportVoiceTrack(false)
         break
       case TPState.Playing:
