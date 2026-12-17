@@ -1,6 +1,6 @@
 import { httpFetch } from '../../request'
 import { formatPlayTime, decodeName } from '../../index'
-import { formatSinger, objStr2JSON } from './util'
+import { formatSinger, getCoverUrl, objStr2JSON } from './util'
 import album from './album'
 
 export default {
@@ -441,7 +441,7 @@ export default {
         songmid: item.id,
         source: 'kw',
         interval: formatPlayTime(parseInt(item.duration)),
-        img: null,
+        img: getCoverUrl(item.web_albumpic_short || item.albumPic || item.pic),
         lrc: null,
         otherSource: null,
         types,

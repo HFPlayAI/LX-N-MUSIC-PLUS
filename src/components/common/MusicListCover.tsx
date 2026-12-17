@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 
 import Image from './Image'
 import { getPicUrl } from '@/core/music/online'
@@ -6,6 +6,8 @@ import { scaleSizeH } from '@/utils/pixelRatio'
 
 const COVER_SIZE = scaleSizeH(32)
 const MAX_CONCURRENT_REQUESTS = 4
+const MAX_COVER_RETRIES = 1
+const RETRY_DELAY = 800
 const COVER_STYLE = {
   width: COVER_SIZE,
   height: COVER_SIZE,
@@ -63,20 +65,67 @@ const loadCoverUrl = async(musicInfo: LX.Music.MusicInfoOnline) => {
 export default memo(({ musicInfo }: { musicInfo: LX.Music.MusicInfo }) => {
   const key = getMusicKey(musicInfo)
   const [resolvedUrl, setResolvedUrl] = useState(getDirectCoverUrl(musicInfo, key))
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const imageRetryRef = useRef(0)
+
+  const clearRetryTimer = useCallback(() => {
+    if (!retryTimerRef.current) return
+    clearTimeout(retryTimerRef.current)
+    retryTimerRef.current = null
+  }, [])
 
   useEffect(() => {
+    imageRetryRef.current = 0
     const directUrl = getDirectCoverUrl(musicInfo, key)
     setResolvedUrl(directUrl)
     if (directUrl || musicInfo.source === 'local') return
 
     let cancelled = false
-    void loadCoverUrl(musicInfo).then((url) => {
-      if (!cancelled) setResolvedUrl(url)
-    }).catch(() => {})
+    const load = (attempt = 0) => {
+      void loadCoverUrl(musicInfo).then((url) => {
+        if (cancelled) return
+        if (url) {
+          setResolvedUrl(url)
+          return
+        }
+        if (attempt >= MAX_COVER_RETRIES) return
+        retryTimerRef.current = setTimeout(() => {
+          retryTimerRef.current = null
+          load(attempt + 1)
+        }, RETRY_DELAY)
+      }).catch(() => {
+        if (cancelled || attempt >= MAX_COVER_RETRIES) return
+        retryTimerRef.current = setTimeout(() => {
+          retryTimerRef.current = null
+          load(attempt + 1)
+        }, RETRY_DELAY)
+      })
+    }
+    load()
     return () => {
       cancelled = true
+      clearRetryTimer()
     }
-  }, [key, musicInfo])
+  }, [clearRetryTimer, key, musicInfo])
 
-  return <Image url={resolvedUrl} style={COVER_STYLE} />
+  const handleImageError = useCallback(() => {
+    if (musicInfo.source === 'local') return
+    if (imageRetryRef.current >= MAX_COVER_RETRIES) return
+    imageRetryRef.current++
+    clearRetryTimer()
+    setResolvedUrl('')
+    retryTimerRef.current = setTimeout(() => {
+      retryTimerRef.current = null
+      const url = getDirectCoverUrl(musicInfo, key)
+      if (url) {
+        setResolvedUrl(url)
+        return
+      }
+      void loadCoverUrl(musicInfo).then((nextUrl) => {
+        if (nextUrl) setResolvedUrl(nextUrl)
+      }).catch(() => {})
+    }, RETRY_DELAY)
+  }, [clearRetryTimer, key, musicInfo])
+
+  return <Image url={resolvedUrl} style={COVER_STYLE} onError={handleImageError} />
 })

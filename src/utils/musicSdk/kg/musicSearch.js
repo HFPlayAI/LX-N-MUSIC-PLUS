@@ -1,6 +1,7 @@
 import { httpFetch } from '../../request'
 import { decodeName, formatPlayTime, sizeFormate } from '../../index'
 import { formatSingerName } from '../utils'
+import { getCoverUrl } from './util'
 
 export default {
   limit: 30,
@@ -56,7 +57,7 @@ export default {
       source: 'kg',
       interval: formatPlayTime(rawData.Duration),
       _interval: rawData.Duration,
-      img: null,
+      img: getCoverUrl(rawData.Image || rawData.AlbumImage),
       lrc: null,
       otherSource: null,
       hash: rawData.FileHash,

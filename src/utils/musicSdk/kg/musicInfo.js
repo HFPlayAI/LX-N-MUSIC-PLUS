@@ -1,5 +1,5 @@
 import { decodeName, formatPlayTime, sizeFormate } from '../../index'
-import { createHttpFetch } from './util'
+import { createHttpFetch, getCoverUrl } from './util'
 
 const createGetMusicInfosTask = (hashs) => {
   let data = {
@@ -88,7 +88,15 @@ export const filterMusicInfoList = (rawList) => {
       songmid: item.audio_info.audio_id,
       source: 'kg',
       interval: formatPlayTime(parseInt(item.audio_info.timelength) / 1000),
-      img: null,
+      img: getCoverUrl(
+        item.album_info?.sizable_cover ||
+        item.album_info?.cover ||
+        item.album_info?.image ||
+        item.album_info?.imgurl ||
+        item.album_sizable_cover ||
+        item.Image ||
+        item.image,
+      ),
       lrc: null,
       hash: item.audio_info.hash,
       otherSource: null,

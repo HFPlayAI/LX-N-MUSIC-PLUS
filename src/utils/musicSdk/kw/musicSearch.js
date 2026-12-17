@@ -3,7 +3,7 @@
 import { httpFetch } from '../../request'
 import { formatPlayTime, decodeName } from '../../index'
 // import { debug } from '../../utils/env'
-import { formatSinger } from './util'
+import { formatSinger, getCoverUrl } from './util'
 
 export default {
   regExps: {
@@ -89,7 +89,7 @@ export default {
         interval: Number.isNaN(interval) ? 0 : formatPlayTime(interval),
         albumName: info.ALBUM ? decodeName(info.ALBUM) : '',
         lrc: null,
-        img: null,
+        img: getCoverUrl(info.web_albumpic_short),
         otherSource: null,
         types,
         _types,

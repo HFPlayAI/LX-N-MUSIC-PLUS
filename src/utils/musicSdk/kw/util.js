@@ -2,6 +2,7 @@
 // import { httpGet, httpFetch } from '../../request'
 import { toMD5 } from '../utils'
 import { aesEncryptSync, aesDecryptSync, AES_MODE } from '@/utils/nativeModules/crypto'
+import { decodeName } from '../../index'
 export { default as decodeLyric } from './decodeLyric'
 
 // const kw_token = {
@@ -36,6 +37,13 @@ export const objStr2JSON = str => {
 
 
 export const formatSinger = rawData => rawData.replace(/&/g, '、')
+
+export const getCoverUrl = (picPath) => {
+  if (!picPath) return null
+  const path = decodeName(picPath)
+  if (/^https?:\/\//i.test(path)) return path.replace(/^http:/i, 'https:')
+  return `https://img2.kuwo.cn/star/albumcover/${path.replace(/^120\//, '500/')}`
+}
 
 export const matchToken = headers => {
   try {

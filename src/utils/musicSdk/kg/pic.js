@@ -2,6 +2,7 @@ import { httpFetch } from '../../request'
 
 export default {
   getPic(songInfo) {
+    const audioId = String(songInfo.audioId || songInfo.songmid || '')
     const requestObj = httpFetch(
       'http://media.store.kugou.com/v1/get_res_privilege',
       {
@@ -21,9 +22,9 @@ export default {
           resource: [
             {
               album_audio_id:
-                songInfo.songmid.length == 32 // 修复歌曲ID存储变更导致图片获取失败的问题
-                  ? songInfo.audioId.split('_')[0]
-                  : songInfo.songmid,
+                audioId.length == 32 // 修复歌曲ID存储变更导致图片获取失败的问题
+                  ? audioId.split('_')[0]
+                  : audioId,
               album_id: songInfo.albumId,
               hash: songInfo.hash,
               id: 0,
