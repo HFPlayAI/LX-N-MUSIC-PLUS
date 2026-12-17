@@ -58,6 +58,13 @@ const defaultSetting: LX.AppSetting = {
 
   'desktopLyric.enable': false,
   'desktopLyric.isLock': false,
+  'desktopLyric.windowWidth': 66,
+  'desktopLyric.windowHeight': 220,
+  'desktopLyric.align': 'center',
+  'desktopLyric.bare': false,
+  'desktopLyric.backgroundOpacity': 27,
+  'desktopLyric.style.fontScale': 100,
+  'desktopLyric.style.color': '#FFFFFF',
   'desktopLyric.width': 100,
   'desktopLyric.maxLineNum': 5,
   'desktopLyric.isSingleLine': false,

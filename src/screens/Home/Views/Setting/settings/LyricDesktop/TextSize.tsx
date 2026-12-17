@@ -14,7 +14,7 @@ import { updateSetting } from '@/core/common'
 
 export default memo(() => {
   const t = useI18n()
-  const fontSize = useSettingValue('desktopLyric.style.fontSize')
+  const fontSize = useSettingValue('desktopLyric.style.fontScale')
   const theme = useTheme()
   const [sliderSize, setSliderSize] = useState(fontSize)
   const [isSliding, setSliding] = useState(false)
@@ -27,7 +27,7 @@ export default memo(() => {
   const handleSlidingComplete = useCallback<NonNullable<SliderProps['onSlidingComplete']>>(value => {
     if (fontSize == value) return
     void setDesktopLyricTextSize(value).then(() => {
-      updateSetting({ 'desktopLyric.style.fontSize': value })
+      updateSetting({ 'desktopLyric.style.fontScale': value })
     }).finally(() => {
       setSliding(false)
     })
@@ -36,14 +36,14 @@ export default memo(() => {
   return (
     <SubTitle title={t('setting_lyric_desktop_text_size')}>
       <View style={styles.content}>
-        <Text style={{ color: theme['c-primary-font'] }}>{isSliding ? sliderSize : fontSize}</Text>
+        <Text style={{ color: theme['c-primary-font'] }}>{isSliding ? sliderSize : fontSize}%</Text>
         <Slider
-          minimumValue={100}
-          maximumValue={500}
+          minimumValue={40}
+          maximumValue={200}
           onSlidingComplete={handleSlidingComplete}
           onValueChange={handleValueChange}
           onSlidingStart={handleSlidingStart}
-          step={2}
+          step={5}
           value={fontSize}
         />
       </View>

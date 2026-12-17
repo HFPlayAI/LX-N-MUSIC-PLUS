@@ -1,23 +1,24 @@
 import { memo, useCallback, useState } from 'react'
 import { View } from 'react-native'
 
-import SubTitle from '../../components/SubTitle'
-import Slider, { type SliderProps } from '../../components/Slider'
+import { updateSetting } from '@/core/common'
+import { setDesktopLyricBackgroundOpacityValue } from '@/core/desktopLyric'
 import { useI18n } from '@/lang'
 import { useSettingValue } from '@/store/setting/hook'
 import { useTheme } from '@/store/theme/hook'
-import { createStyle } from '@/utils/tools'
 import Text from '@/components/common/Text'
-import { setDesktopLyricMaxLineNum } from '@/core/desktopLyric'
-import { updateSetting } from '@/core/common'
+import { createStyle } from '@/utils/tools'
 
+import Slider, { type SliderProps } from '../../components/Slider'
+import SubTitle from '../../components/SubTitle'
 
 export default memo(() => {
   const t = useI18n()
-  const maxLineNum = useSettingValue('desktopLyric.maxLineNum')
+  const opacity = useSettingValue('desktopLyric.backgroundOpacity')
   const theme = useTheme()
-  const [sliderSize, setSliderSize] = useState(maxLineNum)
+  const [sliderSize, setSliderSize] = useState(opacity)
   const [isSliding, setSliding] = useState(false)
+
   const handleSlidingStart = useCallback<NonNullable<SliderProps['onSlidingStart']>>(() => {
     setSliding(true)
   }, [])
@@ -25,26 +26,26 @@ export default memo(() => {
     setSliderSize(value)
   }, [])
   const handleSlidingComplete = useCallback<NonNullable<SliderProps['onSlidingComplete']>>(value => {
-    if (maxLineNum == value) return
-    void setDesktopLyricMaxLineNum(value).then(() => {
-      updateSetting({ 'desktopLyric.maxLineNum': value })
+    if (opacity == value) return
+    void setDesktopLyricBackgroundOpacityValue(value).then(() => {
+      updateSetting({ 'desktopLyric.backgroundOpacity': value })
     }).finally(() => {
       setSliding(false)
     })
-  }, [maxLineNum])
+  }, [opacity])
 
   return (
-    <SubTitle title={t('setting_lyric_desktop_maxlineNum')}>
+    <SubTitle title={t('setting_lyric_desktop_bg_opacity')}>
       <View style={styles.content}>
-        <Text style={{ color: theme['c-primary-font'] }}>{isSliding ? sliderSize : maxLineNum}</Text>
+        <Text style={{ color: theme['c-primary-font'] }}>{isSliding ? sliderSize : opacity}%</Text>
         <Slider
-          minimumValue={1}
-          maximumValue={8}
+          minimumValue={0}
+          maximumValue={100}
           onSlidingComplete={handleSlidingComplete}
           onValueChange={handleValueChange}
           onSlidingStart={handleSlidingStart}
           step={1}
-          value={maxLineNum}
+          value={opacity}
         />
       </View>
     </SubTitle>

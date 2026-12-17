@@ -325,6 +325,41 @@ declare global {
       'desktopLyric.isLock': boolean
 
       /**
+       * 桌面歌词窗口宽度，占屏幕宽度的百分比
+       */
+      'desktopLyric.windowWidth': number
+
+      /**
+       * 桌面歌词窗口高度，单位 dp
+       */
+      'desktopLyric.windowHeight': number
+
+      /**
+       * 桌面歌词水平对齐方式
+       */
+      'desktopLyric.align': 'left' | 'center' | 'right'
+
+      /**
+       * 纯净歌词模式：只移除悬浮窗背景
+       */
+      'desktopLyric.bare': boolean
+
+      /**
+       * 桌面歌词窗口背景透明度，0-100
+       */
+      'desktopLyric.backgroundOpacity': number
+
+      /**
+       * 桌面歌词字号百分比，40-200
+       */
+      'desktopLyric.style.fontScale': number
+
+      /**
+       * 桌面歌词文字颜色
+       */
+      'desktopLyric.style.color': string
+
+      /**
        * 桌面歌词窗口宽度
        */
       'desktopLyric.width': number

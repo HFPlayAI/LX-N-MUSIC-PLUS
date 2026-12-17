@@ -6,11 +6,11 @@ import SubTitle from '../../components/SubTitle'
 import CheckBox from '@/components/common/CheckBox'
 import { useSettingValue } from '@/store/setting/hook'
 import { useI18n } from '@/lang'
-import { setDesktopLyricTextPosition } from '@/core/desktopLyric'
+import { setDesktopLyricAlign } from '@/core/desktopLyric'
 import { createStyle } from '@/utils/tools'
 import { updateSetting } from '@/core/common'
 
-type X_TYPE = LX.AppSetting['desktopLyric.textPosition.x']
+type X_TYPE = LX.AppSetting['desktopLyric.align']
 
 const X_LIST = [
   'left',
@@ -19,7 +19,7 @@ const X_LIST = [
 ] as const
 
 const useActive = (id: X_TYPE) => {
-  const x = useSettingValue('desktopLyric.textPosition.x')
+  const x = useSettingValue('desktopLyric.align')
   const isActive = useMemo(() => x == id, [x, id])
   return isActive
 }
@@ -41,8 +41,8 @@ export default memo(() => {
   }, [t])
 
   const setPosition = (id: X_TYPE) => {
-    void setDesktopLyricTextPosition(id, null).then(() => {
-      updateSetting({ 'desktopLyric.textPosition.x': id })
+    void setDesktopLyricAlign(id).then(() => {
+      updateSetting({ 'desktopLyric.align': id })
     })
   }
 

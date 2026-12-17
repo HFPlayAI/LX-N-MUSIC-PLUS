@@ -8,13 +8,14 @@ import { useSettingValue } from '@/store/setting/hook'
 import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
 import Text from '@/components/common/Text'
-import { setDesktopLyricWidth } from '@/core/desktopLyric'
+import { setDesktopLyricWindowSizeValue } from '@/core/desktopLyric'
 import { updateSetting } from '@/core/common'
 
 
 export default memo(() => {
   const t = useI18n()
-  const width = useSettingValue('desktopLyric.width')
+  const width = useSettingValue('desktopLyric.windowWidth')
+  const height = useSettingValue('desktopLyric.windowHeight')
   const theme = useTheme()
   const [sliderSize, setSliderSize] = useState(width)
   const [isSliding, setSliding] = useState(false)
@@ -26,24 +27,24 @@ export default memo(() => {
   }, [])
   const handleSlidingComplete = useCallback<NonNullable<SliderProps['onSlidingComplete']>>(value => {
     if (width == value) return
-    void setDesktopLyricWidth(value).then(() => {
-      updateSetting({ 'desktopLyric.width': value })
+    void setDesktopLyricWindowSizeValue(value, height).then(() => {
+      updateSetting({ 'desktopLyric.windowWidth': value })
     }).finally(() => {
       setSliding(false)
     })
-  }, [width])
+  }, [height, width])
 
   return (
     <SubTitle title={t('setting_lyric_desktop_view_width')}>
       <View style={styles.content}>
-        <Text style={{ color: theme['c-primary-font'] }}>{isSliding ? sliderSize : width}</Text>
+        <Text style={{ color: theme['c-primary-font'] }}>{isSliding ? sliderSize : width}%</Text>
         <Slider
-          minimumValue={10}
+          minimumValue={20}
           maximumValue={100}
           onSlidingComplete={handleSlidingComplete}
           onValueChange={handleValueChange}
           onSlidingStart={handleSlidingStart}
-          step={1}
+          step={2}
           value={width}
         />
       </View>

@@ -15,6 +15,14 @@ import {
   toggleDesktopLyricTranslation,
   toggleDesktopLyricRoma,
 } from '@/core/desktopLyric'
+import {
+  pause as pauseRemoteLyric,
+  play as playRemoteLyric,
+  setLyric as setRemoteLyric,
+  setPlaybackRate as setRemotePlaybackRate,
+  toggleRoma as toggleRemoteRoma,
+  toggleTranslation as toggleRemoteTranslation,
+} from '@/utils/nativeModules/lyricDesktop'
 import { getPosition } from '@/plugins/player'
 import playerState from '@/store/player/state'
 import settingState from '@/store/setting/state'
@@ -35,6 +43,9 @@ export const init = async() => {
 const handleSetLyric = async(lyric: string, translation = '', romalrc = '') => {
   lrcSetLyric(lyric, translation, romalrc)
   await setDesktopLyric(lyric, translation, romalrc)
+  if (settingState.setting['player.isShowBluetoothLyric']) {
+    await setRemoteLyric(lyric, translation, romalrc)
+  }
   if (settingState.setting['player.isShowBluetoothFullLyric']) {
     void updateNowPlayingTitles({
       lyric,
@@ -49,6 +60,9 @@ const handleSetLyric = async(lyric: string, translation = '', romalrc = '') => {
 export const handlePlay = (time: number) => {
   lrcPlay(time)
   void playDesktopLyric(time)
+  if (settingState.setting['player.isShowBluetoothLyric']) {
+    void playRemoteLyric(time)
+  }
 }
 
 /**
@@ -57,6 +71,9 @@ export const handlePlay = (time: number) => {
 export const pause = () => {
   lrcPause()
   void pauseDesktopLyric()
+  if (settingState.setting['player.isShowBluetoothLyric']) {
+    void pauseRemoteLyric()
+  }
 }
 
 /**
@@ -73,6 +90,9 @@ export const stop = () => {
 export const setPlaybackRate = async(playbackRate: number) => {
   lrcSetPlaybackRate(playbackRate)
   await setDesktopLyricPlaybackRate(playbackRate)
+  if (settingState.setting['player.isShowBluetoothLyric']) {
+    await setRemotePlaybackRate(playbackRate)
+  }
   if (playerState.isPlay) {
     setTimeout(() => {
       void getPosition().then((position) => {
@@ -89,6 +109,9 @@ export const setPlaybackRate = async(playbackRate: number) => {
 export const toggleTranslation = async(isShowTranslation: boolean) => {
   lrcToggleTranslation(isShowTranslation)
   await toggleDesktopLyricTranslation(isShowTranslation)
+  if (settingState.setting['player.isShowBluetoothLyric']) {
+    await toggleRemoteTranslation(isShowTranslation)
+  }
   if (playerState.isPlay) play()
 }
 
@@ -99,6 +122,9 @@ export const toggleTranslation = async(isShowTranslation: boolean) => {
 export const toggleRoma = async(isShowLyricRoma: boolean) => {
   lrcToggleRoma(isShowLyricRoma)
   await toggleDesktopLyricRoma(isShowLyricRoma)
+  if (settingState.setting['player.isShowBluetoothLyric']) {
+    await toggleRemoteRoma(isShowLyricRoma)
+  }
   if (playerState.isPlay) play()
 }
 

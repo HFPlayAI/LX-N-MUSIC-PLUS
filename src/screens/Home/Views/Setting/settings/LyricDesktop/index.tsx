@@ -1,36 +1,47 @@
 import { memo } from 'react'
+import { View } from 'react-native'
 
 import Section from '../../components/Section'
 import IsShowLyric from './IsShowLyric'
 import IsLockLyric from './IsLockLyric'
-import IsShowToggleAnima from './IsShowToggleAnima'
-import IsSingleLine from './IsSingleLine'
+import IsBareLyric from './IsBareLyric'
 import TextSize from './TextSize'
 import ViewWidth from './ViewWidth'
-import MaxLineNum from './MaxLineNum'
-import TextOpacity from './TextOpacity'
+import ViewHeight from './ViewHeight'
+import BackgroundOpacity from './BackgroundOpacity'
 import TextPositionX from './TextPositionX'
-import TextPositionY from './TextPositionY'
 import { useI18n } from '@/lang'
-import Theme from './Theme'
-// import { useTranslation } from '@/plugins/i18n'
+import { useTheme } from '@/store/theme/hook'
+import Text from '@/components/common/Text'
+import { createStyle } from '@/utils/tools'
+import Color from './Color'
 
 export default memo(() => {
   const t = useI18n()
+  const theme = useTheme()
 
   return (
     <Section title={t('setting_lyric_desktop')}>
+      <View style={styles.tip}>
+        <Text size={12} color={theme['c-font-label']}>{t('setting_lyric_desktop_tip')}</Text>
+      </View>
       <IsShowLyric />
-      <IsLockLyric />
-      <IsShowToggleAnima />
-      <IsSingleLine />
-      <Theme />
       <TextSize />
-      <ViewWidth />
-      <MaxLineNum />
-      <TextOpacity />
+      <Color />
       <TextPositionX />
-      <TextPositionY />
+      <IsBareLyric />
+      <IsLockLyric />
+      <ViewWidth />
+      <ViewHeight />
+      <BackgroundOpacity />
     </Section>
   )
+})
+
+const styles = createStyle({
+  tip: {
+    paddingLeft: 25,
+    paddingRight: 25,
+    marginBottom: 14,
+  },
 })

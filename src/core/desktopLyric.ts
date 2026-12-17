@@ -1,27 +1,31 @@
 import {
-  hideDesktopLyricView,
-  showDesktopLyricView,
+  setLyric as setRemoteLyric,
+  play as playRemote,
   setSendLyricTextEvent,
-  setLyric,
-  play,
-  pause,
-  setPlaybackRate,
-  toggleTranslation,
-  toggleRoma,
-  toggleLock,
-  setColor,
-  setAlpha,
-  setTextSize,
-  setShowToggleAnima,
-  setSingleLine,
-  setPosition,
-  setMaxLineNum,
-  setWidth,
-  setLyricTextPosition,
-  checkOverlayPermission,
-  openOverlayPermissionActivity,
-  onPositionChange,
 } from '@/utils/nativeModules/lyricDesktop'
+import {
+  checkDesktopLyricOverlayPermission,
+  hideDesktopLyricWindow,
+  onDesktopLyricOpenSettings,
+  onDesktopLyricWindowPositionChange,
+  openDesktopLyricOverlayPermission,
+  pauseDesktopLyricAt,
+  playDesktopLyricAt,
+  seekDesktopLyricAt,
+  setDesktopLyricAlignMode,
+  setDesktopLyricBackgroundOpacity,
+  setDesktopLyricBareMode,
+  setDesktopLyricDocument,
+  setDesktopLyricFontScale,
+  setDesktopLyricLock,
+  setDesktopLyricRate,
+  setDesktopLyricRoma,
+  setDesktopLyricTextColor,
+  setDesktopLyricTranslation,
+  setDesktopLyricWindowPosition,
+  setDesktopLyricWindowSize,
+  showDesktopLyricWindow,
+} from '@/utils/nativeModules/desktopLyricView'
 import settingState from '@/store/setting/state'
 import playerState from '@/store/player/state'
 import { tranditionalize } from '@/utils/simplify-chinese-main'
@@ -29,24 +33,21 @@ import { getPosition } from '@/plugins/player'
 export {
   onLyricLinePlay,
 } from '@/utils/nativeModules/lyricDesktop'
+export { onDesktopLyricOpenSettings }
 
 export const showDesktopLyric = async() => {
   const setting = settingState.setting
-  await showDesktopLyricView({
-    isShowToggleAnima: setting['desktopLyric.showToggleAnima'],
-    isSingleLine: setting['desktopLyric.isSingleLine'],
+  await showDesktopLyricWindow({
     isLock: setting['desktopLyric.isLock'],
-    unplayColor: setting['desktopLyric.style.lyricUnplayColor'],
-    playedColor: setting['desktopLyric.style.lyricPlayedColor'],
-    shadowColor: setting['desktopLyric.style.lyricShadowColor'],
-    opacity: setting['desktopLyric.style.opacity'],
-    textSize: setting['desktopLyric.style.fontSize'],
-    width: setting['desktopLyric.width'],
-    maxLineNum: setting['desktopLyric.maxLineNum'],
+    width: setting['desktopLyric.windowWidth'],
+    height: setting['desktopLyric.windowHeight'],
     positionX: setting['desktopLyric.position.x'],
     positionY: setting['desktopLyric.position.y'],
-    textPositionX: setting['desktopLyric.textPosition.x'],
-    textPositionY: setting['desktopLyric.textPosition.y'],
+    fontScale: setting['desktopLyric.style.fontScale'],
+    color: setting['desktopLyric.style.color'],
+    align: setting['desktopLyric.align'],
+    bare: setting['desktopLyric.bare'],
+    backgroundOpacity: setting['desktopLyric.backgroundOpacity'],
   })
   let lrc = playerState.musicInfo.lrc ?? ''
   let tlrc = playerState.musicInfo.tlrc ?? ''
@@ -55,44 +56,45 @@ export const showDesktopLyric = async() => {
     lrc = tranditionalize(lrc)
     tlrc = tranditionalize(tlrc)
   }
-  await setLyric(lrc, tlrc, rlrc)
-  if (playerState.isPlay && !global.lx.gettingUrlId) {
+  await setDesktopLyricDocument(lrc, tlrc, rlrc)
+  if (!global.lx.gettingUrlId) {
     void getPosition().then(position => {
-      void play(position * 1000)
+      if (playerState.isPlay) void playDesktopLyricAt(position * 1000)
+      else void seekDesktopLyricAt(position * 1000)
     })
   }
 }
 
 export const hideDesktopLyric = async() => {
-  return hideDesktopLyricView()
+  return hideDesktopLyricWindow()
 }
 
-export const playDesktopLyric = play
-export const pauseDesktopLyric = pause
-export const setDesktopLyric = setLyric
-export const setDesktopLyricPlaybackRate = setPlaybackRate
-export const toggleDesktopLyricTranslation = toggleTranslation
-export const toggleDesktopLyricRoma = toggleRoma
-export const toggleDesktopLyricLock = toggleLock
-export const setDesktopLyricColor = async(unplayColor: string | null, playedColor: string | null, shadowColor: string | null) => {
-  return setColor(unplayColor ?? settingState.setting['desktopLyric.style.lyricUnplayColor'],
-    playedColor ?? settingState.setting['desktopLyric.style.lyricPlayedColor'],
-    shadowColor ?? settingState.setting['desktopLyric.style.lyricShadowColor'],
-  )
+export const playDesktopLyric = playDesktopLyricAt
+export const pauseDesktopLyric = pauseDesktopLyricAt
+export const seekDesktopLyric = seekDesktopLyricAt
+export const setDesktopLyric = setDesktopLyricDocument
+export const setDesktopLyricPlaybackRate = setDesktopLyricRate
+export const toggleDesktopLyricTranslation = setDesktopLyricTranslation
+export const toggleDesktopLyricRoma = setDesktopLyricRoma
+export const toggleDesktopLyricLock = setDesktopLyricLock
+export const setDesktopLyricColor = async(_unplayColor: string | null, playedColor: string | null, _shadowColor: string | null) => {
+  return setDesktopLyricTextColor(playedColor ?? settingState.setting['desktopLyric.style.color'])
 }
-export const setDesktopLyricAlpha = setAlpha
-export const setDesktopLyricTextSize = setTextSize
-export const setShowDesktopLyricToggleAnima = setShowToggleAnima
-export const setDesktopLyricSingleLine = setSingleLine
-export const setDesktopLyricPosition = setPosition
-export const setDesktopLyricMaxLineNum = setMaxLineNum
-export const setDesktopLyricWidth = setWidth
-export const setDesktopLyricTextPosition = async(x: LX.AppSetting['desktopLyric.textPosition.x'] | null, y: LX.AppSetting['desktopLyric.textPosition.y'] | null) => {
-  return setLyricTextPosition(x ?? settingState.setting['desktopLyric.textPosition.x'], y ?? settingState.setting['desktopLyric.textPosition.y'])
+export const setDesktopLyricTextColorValue = setDesktopLyricTextColor
+export const setDesktopLyricAlpha = setDesktopLyricBackgroundOpacity
+export const setDesktopLyricTextSize = setDesktopLyricFontScale
+export const setDesktopLyricBare = setDesktopLyricBareMode
+export const setDesktopLyricBackgroundOpacityValue = setDesktopLyricBackgroundOpacity
+export const setDesktopLyricAlign = setDesktopLyricAlignMode
+export const setDesktopLyricWindowSizeValue = setDesktopLyricWindowSize
+export const setDesktopLyricPosition = setDesktopLyricWindowPosition
+export const setDesktopLyricTextPosition = async(x: LX.AppSetting['desktopLyric.textPosition.x'] | null, _y: LX.AppSetting['desktopLyric.textPosition.y'] | null) => {
+  const align = x ?? settingState.setting['desktopLyric.align']
+  return setDesktopLyricAlign(align)
 }
-export const checkDesktopLyricOverlayPermission = checkOverlayPermission
-export const openDesktopLyricOverlayPermissionActivity = openOverlayPermissionActivity
-export const onDesktopLyricPositionChange = onPositionChange
+export { checkDesktopLyricOverlayPermission }
+export const openDesktopLyricOverlayPermissionActivity = openDesktopLyricOverlayPermission
+export const onDesktopLyricPositionChange = onDesktopLyricWindowPositionChange
 
 
 export const showRemoteLyric = async(isSend: boolean) => {
@@ -105,10 +107,10 @@ export const showRemoteLyric = async(isSend: boolean) => {
       lrc = tranditionalize(lrc)
       tlrc = tranditionalize(tlrc)
     }
-    await setLyric(lrc, tlrc, rlrc)
+    await setRemoteLyric(lrc, tlrc, rlrc)
     if (playerState.isPlay && !global.lx.gettingUrlId) {
       void getPosition().then(position => {
-        void play(position * 1000)
+        void playRemote(position * 1000)
       })
     }
   }

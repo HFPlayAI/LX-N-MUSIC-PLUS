@@ -16,6 +16,7 @@ import java.util.List;
 import cn.toside.music.mobile.cache.CachePackage;
 import cn.toside.music.mobile.crypto.CryptoPackage;
 import cn.toside.music.mobile.lyric.LyricPackage;
+import cn.toside.music.mobile.lyric.desktop.DesktopLyricPackage;
 import cn.toside.music.mobile.userApi.UserApiPackage;
 import cn.toside.music.mobile.utils.UtilsPackage;
 import cn.toside.music.mobile.voice.VoicePackage;
@@ -40,6 +41,7 @@ public class MainApplication extends NavigationApplication {
           // packages.add(new MyReactNativePackage());
           packages.add(new CachePackage());
           packages.add(new LyricPackage());
+          packages.add(new DesktopLyricPackage());
           packages.add(new UtilsPackage());
           packages.add(new CryptoPackage());
           packages.add(new UserApiPackage());
