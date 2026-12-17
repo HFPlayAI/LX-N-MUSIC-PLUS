@@ -16,6 +16,38 @@ import {
 } from './utils'
 
 const coverUrlCache = new Map<string, string>()
+type CoverUrlListener = (url: string) => void
+const coverUrlListeners = new Map<string, Set<CoverUrlListener>>()
+
+const getCoverKey = (musicInfo: { source: string, id: string }) => `${musicInfo.source}:${musicInfo.id}`
+
+export const getCachedCoverUrl = (musicInfo: { source: string, id: string }) => {
+  return coverUrlCache.get(getCoverKey(musicInfo)) ?? ''
+}
+
+const rememberCoverUrl = (musicInfo: { source: string, id: string }, url: string) => {
+  if (!url) return
+  const key = getCoverKey(musicInfo)
+  if (coverUrlCache.get(key) === url) return
+  coverUrlCache.set(key, url)
+  coverUrlListeners.get(key)?.forEach(listener => { listener(url) })
+}
+
+export const subscribeCoverUrl = (musicInfo: { source: string, id: string }, listener: CoverUrlListener) => {
+  const key = getCoverKey(musicInfo)
+  let listeners = coverUrlListeners.get(key)
+  if (!listeners) {
+    listeners = new Set()
+    coverUrlListeners.set(key, listeners)
+  }
+  listeners.add(listener)
+  const cachedUrl = coverUrlCache.get(key)
+  if (cachedUrl) listener(cachedUrl)
+  return () => {
+    listeners.delete(listener)
+    if (!listeners.size) coverUrlListeners.delete(key)
+  }
+}
 
 /* export const setMusicUrl = ({ musicInfo, type, url }: {
   musicInfo: LX.Music.MusicInfo
@@ -72,17 +104,18 @@ export const getPicUrl = async({ musicInfo, listId, isRefresh, allowToggleSource
   allowToggleSource?: boolean
   onToggleSource?: (musicInfo?: LX.Music.MusicInfoOnline) => void
 }): Promise<string> => {
-  const coverKey = `${musicInfo.source}:${musicInfo.id}`
+  const coverKey = getCoverKey(musicInfo)
   if (!isRefresh) {
     const cachedUrl = musicInfo.meta.picUrl ? musicInfo.meta.picUrl : coverUrlCache.get(coverKey)
     if (cachedUrl) {
       if (!musicInfo.meta.picUrl) musicInfo.meta.picUrl = cachedUrl
+      rememberCoverUrl(musicInfo, cachedUrl)
       return cachedUrl
     }
   }
   return handleGetOnlinePicUrl({ musicInfo, onToggleSource, isRefresh, allowToggleSource }).then(({ url, musicInfo: targetMusicInfo, isFromCache }) => {
     if (url) {
-      coverUrlCache.set(coverKey, url)
+      rememberCoverUrl(musicInfo, url)
       musicInfo.meta.picUrl = url
     }
     if (listId) {
