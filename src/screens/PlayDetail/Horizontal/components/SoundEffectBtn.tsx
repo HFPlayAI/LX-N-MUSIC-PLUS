@@ -6,7 +6,6 @@ import Svg, { Path } from 'react-native-svg'
 import { useTheme } from '@/store/theme/hook'
 import { scaleSizeW } from '@/utils/pixelRatio'
 import { BTN_ICON_SIZE, BTN_WIDTH } from './Btn'
-import { createStyle } from '@/utils/tools'
 import SoundEffectPopup, { type SoundEffectPopupType } from '../../components/SoundEffectPopup'
 
 export default () => {
@@ -18,7 +17,12 @@ export default () => {
       <TouchableOpacity
         activeOpacity={0.5}
         onPress={() => { popupRef.current?.show() }}
-        style={styles.btn}
+        style={{
+          width: BTN_WIDTH,
+          height: BTN_WIDTH,
+          justifyContent: 'center',
+          alignItems: 'center',
+        }}
       >
         <Svg width={iconSize} height={iconSize} viewBox="0 0 24 24">
           <Path
@@ -31,12 +35,3 @@ export default () => {
     </>
   )
 }
-
-const styles = createStyle({
-  btn: {
-    width: BTN_WIDTH,
-    height: BTN_WIDTH,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-})
