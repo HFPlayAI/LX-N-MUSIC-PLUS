@@ -60,7 +60,16 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
   const isShowAlbumName = useSettingValue('list.isShowAlbumName')
   const isShowInterval = useSettingValue('list.isShowInterval')
   const isShowCoverHorizontal = useSettingValue('list.isShowCoverHorizontal')
+  const [apiSourceVersion, setApiSourceVersion] = useState(0)
   // console.log('render music list')
+
+  useEffect(() => {
+    const handleUpdate = () => { setApiSourceVersion(v => v + 1) }
+    global.state_event.on('apiSourceUpdated', handleUpdate)
+    return () => {
+      global.state_event.off('apiSourceUpdated', handleUpdate)
+    }
+  }, [])
 
   useImperativeHandle(ref, () => ({
     setIsMultiSelectMode(isMultiSelectMode) {
@@ -255,6 +264,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
       item={item}
       index={index}
       activeIndex={activeIndex}
+      isSupported={item.source == 'local' || global.lx.qualityList[item.source] != null}
       onPress={handlePress}
       onLongPress={handleLongPress}
       onShowMenu={onShowMenu}
@@ -276,16 +286,16 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
       onScroll={handleScroll}
       style={styles.list}
       data={currentList}
-      maxToRenderPerBatch={4}
+      maxToRenderPerBatch={3}
       numColumns={rowInfo.current.rowNum}
       horizontal={false}
       // updateCellsBatchingPeriod={80}
-      windowSize={8}
+      windowSize={5}
       removeClippedSubviews={true}
       initialNumToRender={12}
       renderItem={renderItem}
       keyExtractor={getkey}
-      extraData={activeIndex}
+      extraData={`${activeIndex}:${apiSourceVersion}`}
       getItemLayout={getItemLayout}
     />
   )

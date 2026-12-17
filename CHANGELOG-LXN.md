@@ -3,6 +3,10 @@
 > 本文件只记录本分支相对上游 [lyswhut/lx-music-mobile](https://github.com/lyswhut/lx-music-mobile) v1.9.2 的改动；上游完整历史见 [`CHANGELOG.md`](./CHANGELOG.md)。
 > 括号中的数字为 Android `versionCode`，实际 arm64-v8a 版本号为 `versionCode × 1000 + 3`。
 
+## v1.14.13（169）
+- 优化车机长歌曲列表滚动性能：把源可用性检查从每行独立订阅提升到列表层统一订阅，减少滚动时的事件监听开销。
+- 调整横屏歌曲列表渲染窗口：`windowSize` 降至 5、`maxToRenderPerBatch` 降至 3，保留 `removeClippedSubviews` 与固定行高布局；封面地址共享监听仅对缺封面的行启用。
+
 ## v1.14.12（168）
 - 重做歌曲列表封面加载：参考桌面端方案，改为请求网易云/酷我/QQ/酷狗的 150px 缩略图，使用原生图片缓存，不再按原图落盘；同时清理旧版本 `music-covers` 目录，释放历史占用。
 - 列表封面补图改为延迟 300ms、快速滚动取消、最多 4 并发，并把成功的封面地址持久缓存（最多 3000 条）；播放栏已取到的封面地址继续与列表共享，避免滚动卡顿和重复请求。

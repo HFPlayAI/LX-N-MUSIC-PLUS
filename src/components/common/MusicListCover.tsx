@@ -15,12 +15,12 @@ export default memo(({ musicInfo }: { musicInfo: LX.Music.MusicInfo }) => {
   useEffect(() => {
     const picUrl = musicInfo.meta.picUrl ?? null
     setUrl(picUrl)
+    if (picUrl) return
     const unsubscribe = subscribeCoverUrl(musicInfo, (nextUrl) => {
       if (!nextUrl) return
       musicInfo.meta.picUrl = nextUrl
       setUrl(nextUrl)
     })
-    if (picUrl) return unsubscribe
     const cancel = getListMusicPic(musicInfo, setUrl)
     return () => {
       cancel()
