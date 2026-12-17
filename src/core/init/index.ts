@@ -16,6 +16,7 @@ import { bootLog } from '@/utils/bootLog'
 import { cheatTip } from '@/utils/tools'
 import { initWyUserWithRefresh } from '@/store/user/service'
 import { initSourceRepoAutoUpdate } from '@/core/sourceRepoUpdater'
+import { clearLegacyCoverFileCache } from '@/utils/listMusicPic'
 
 let isFirstPush = true
 const handlePushedHomeScreen = async() => {
@@ -64,6 +65,7 @@ export default async() => {
   bootLog('Data inited.')
   await initCommonState()
   bootLog('Common State inited.')
+  void clearLegacyCoverFileCache()
 
   initSourceRepoAutoUpdate()
   bootLog('Source repo auto update inited.')

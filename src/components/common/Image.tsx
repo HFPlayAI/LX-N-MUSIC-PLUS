@@ -4,8 +4,6 @@ import { createStyle } from '@/utils/tools'
 import { type ComponentProps, memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { View, type ViewProps, StyleSheet, Image as FastImage } from 'react-native'
 // import FastImage, { type FastImageProps } from 'react-native-fast-image'
-import Text from './Text'
-import { useLayout } from '@/utils/hooks'
 // export type { OnLoadEvent } from 'react-native-fast-image'
 
 export interface ImageProps extends ViewProps {
@@ -14,7 +12,6 @@ export interface ImageProps extends ViewProps {
   cache?: boolean
   resizeMode?: ComponentProps<typeof FastImage>['resizeMode']
   onError?: (url: string | number) => void
-  onLoad?: () => void
 }
 
 
@@ -24,19 +21,13 @@ export const defaultHeaders = {
 
 const EmptyPic = memo(({ style, nativeID }: { style: ImageProps['style'], nativeID: ImageProps['nativeID'] }) => {
   const theme = useTheme()
-  const { onLayout, width } = useLayout()
-  const size = width * 0.36
 
-  return (
-    <View style={StyleSheet.compose({ ...styles.emptyPic, backgroundColor: theme['c-primary-light-900-alpha-200'], gap: size * 0.1 }, style)} onLayout={onLayout} nativeID={nativeID}>
-      <Text size={size} color={theme['c-primary-light-400-alpha-200']}>L</Text>
-      <Text size={size} color={theme['c-primary-light-400-alpha-200']} style={styles.text}>X</Text>
-    </View>
-  )
+  return <View style={StyleSheet.compose({ ...styles.emptyPic, backgroundColor: theme['c-primary-light-900-alpha-200'] }, style)} nativeID={nativeID} />
 })
 
-const Image = memo(({ url, cache, resizeMode = 'cover', style, onError, onLoad, nativeID }: ImageProps) => {
+const Image = memo(({ url, cache, resizeMode = 'cover', style, onError, nativeID }: ImageProps) => {
   const [isError, setError] = useState(false)
+  const theme = useTheme()
   const handleError = useCallback(() => {
     setError(true)
     onError?.(url!)
@@ -54,7 +45,7 @@ const Image = memo(({ url, cache, resizeMode = 'cover', style, onError, onLoad, 
     showDefault ? <EmptyPic style={style} nativeID={nativeID} />
       : (
           <FastImage
-            style={style}
+            style={StyleSheet.compose({ backgroundColor: theme['c-primary-light-900-alpha-200'] }, style)}
             source={{
               uri: uri!,
               headers: defaultHeaders,
@@ -63,7 +54,6 @@ const Image = memo(({ url, cache, resizeMode = 'cover', style, onError, onLoad, 
               // cache: cache === false ? 'web' : 'immutable',
             }}
             onError={handleError}
-            onLoad={onLoad}
             resizeMode={resizeMode}
             nativeID={nativeID}
           />
@@ -86,11 +76,5 @@ export default Image
 const styles = createStyle({
   emptyPic: {
     borderRadius: BorderRadius.normal,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  text: {
-    paddingLeft: 2,
   },
 })

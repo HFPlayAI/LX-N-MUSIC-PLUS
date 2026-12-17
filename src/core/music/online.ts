@@ -30,6 +30,7 @@ const rememberCoverUrl = (musicInfo: { source: string, id: string }, url: string
   const key = getCoverKey(musicInfo)
   if (coverUrlCache.get(key) === url) return
   coverUrlCache.set(key, url)
+  if (coverUrlCache.size > 3000) coverUrlCache.delete(coverUrlCache.keys().next().value!)
   coverUrlListeners.get(key)?.forEach(listener => { listener(url) })
 }
 
