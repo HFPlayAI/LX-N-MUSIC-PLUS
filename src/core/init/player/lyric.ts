@@ -2,6 +2,9 @@ import { init as initLyricPlayer, toggleTranslation, toggleRoma, play, pause, st
 import { setNavActiveId, updateSettingImmediate } from '@/core/common'
 import { onDesktopLyricOpenSettings, onDesktopLyricPositionChange, seekDesktopLyric, showDesktopLyric, onLyricLinePlay, showRemoteLyric } from '@/core/desktopLyric'
 import playerState from '@/store/player/state'
+import commonState from '@/store/common/state'
+import { COMPONENT_IDS } from '@/config/constant'
+import { popToRoot } from '@/navigation/utils'
 import { updateNowPlayingTitles } from '@/plugins/player/utils'
 import { setLastLyric } from '@/core/player/playInfo'
 
@@ -49,6 +52,10 @@ export default async(setting: LX.AppSetting) => {
   onDesktopLyricOpenSettings(() => {
     global.lx.settingActiveId = 'lyric_desktop'
     setNavActiveId('nav_setting')
+    const homeComponentId = commonState.componentIds[COMPONENT_IDS.home]
+    if (homeComponentId) {
+      void popToRoot(homeComponentId).catch(() => {})
+    }
   })
   onLyricLinePlay(({ text, extendedLyrics }) => {
     if (!text && !playerState.isPlay) {

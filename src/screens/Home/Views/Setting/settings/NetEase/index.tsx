@@ -4,7 +4,6 @@ import { View, Image, Modal } from 'react-native'
 import Section from '../../components/Section'
 import SubTitle from '../../components/SubTitle'
 import Btn from '../../components/Button'
-import TextInput from '@/components/common/Input'
 import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
 import { createStyle, toast } from '@/utils/tools'
@@ -34,9 +33,7 @@ import { BorderRadius, BorderWidths } from '@/theme'
 
 const AVATAR_SIZE = 42
 
-const LoginStatus = ({ onWebLoginCookie }: {
-  onWebLoginCookie: (cookie: string) => void
-}) => {
+const LoginStatus = () => {
   const t = useI18n()
   const theme = useTheme()
   const { wy_profile } = useWyUserState()
@@ -82,8 +79,8 @@ const LoginStatus = ({ onWebLoginCookie }: {
         <Btn onPress={handleLogout} disabled={!wy_profile}>{t('setting_netease_logout')}</Btn>
       </View>
 
-      <WyWebLoginModal visible={webVisible} onClose={() => { setWebVisible(false) }} onCookie={onWebLoginCookie} />
-      <WyQrLoginModal visible={qrVisible} onClose={() => { setQrVisible(false) }} onCookie={onWebLoginCookie} />
+      <WyWebLoginModal visible={webVisible} onClose={() => { setWebVisible(false) }} />
+      <WyQrLoginModal visible={qrVisible} onClose={() => { setQrVisible(false) }} />
     </View>
   )
 }
@@ -93,17 +90,14 @@ const LoginStatus = ({ onWebLoginCookie }: {
  * 登录成功后从 WebView Cookie 存储中读取 MUSIC_U 完成登录。
  * didLoginRef 保证只回调一次，避免设置更新引发的重渲染导致重复登录/重复 toast。
  */
-const WyWebLoginModal = ({ visible, onClose, onCookie }: {
+const WyWebLoginModal = ({ visible, onClose }: {
   visible: boolean
   onClose: () => void
-  onCookie: (cookie: string) => void
 }) => {
   const t = useI18n()
   const theme = useTheme()
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const didLoginRef = useRef(false)
-  const onCookieRef = useRef(onCookie)
-  onCookieRef.current = onCookie
 
   useEffect(() => {
     if (!visible) {
@@ -130,8 +124,6 @@ const WyWebLoginModal = ({ visible, onClose, onCookie }: {
               .filter(c => c?.name && c?.value)
               .map(c => `${c.name}=${c.value}`)
               .join('; ')
-            // 先回调（回填输入框），再执行登录
-            onCookieRef.current(cookieStr)
             await loginWithCookie(cookieStr)
             toast(t('setting_netease_login_success'))
             onClose()
@@ -192,10 +184,9 @@ const QrStatusText: Record<QrLoginStatus, string> = {
   error: '网络异常，重试中...',
 }
 
-const WyQrLoginModal = ({ visible, onClose, onCookie }: {
+const WyQrLoginModal = ({ visible, onClose }: {
   visible: boolean
   onClose: () => void
-  onCookie: (cookie: string) => void
 }) => {
   const t = useI18n()
   const theme = useTheme()
@@ -203,8 +194,6 @@ const WyQrLoginModal = ({ visible, onClose, onCookie }: {
   const [status, setStatus] = useState<QrLoginStatus>('waiting')
   const [expired, setExpired] = useState(false)
   const sessionRef = useRef<QrLoginSession | null>(null)
-  const onCookieRef = useRef(onCookie)
-  onCookieRef.current = onCookie
 
   const startSession = async() => {
     setExpired(false)
@@ -218,7 +207,6 @@ const WyQrLoginModal = ({ visible, onClose, onCookie }: {
         setStatus(st)
         if (st === 'expired') setExpired(true)
       }, async(cookie) => {
-        onCookieRef.current(cookie)
         await loginWithCookie(cookie)
         toast('登录成功')
         onClose()
@@ -327,52 +315,6 @@ const Accounts = () => {
   )
 }
 
-const CookieInput = ({ presetCookie }: {
-  presetCookie: string
-}) => {
-  const t = useI18n()
-  const theme = useTheme()
-  const [text, setText] = useState('')
-  const [loggingIn, setLoggingIn] = useState(false)
-
-  // 网页登录成功后自动回填获取到的 Cookie
-  useEffect(() => {
-    if (presetCookie) setText(presetCookie)
-  }, [presetCookie])
-
-  const handleLogin = async() => {
-    if (!text.trim()) return
-    setLoggingIn(true)
-    try {
-      await loginWithCookie(text)
-      setText('')
-      toast(t('setting_netease_login_success'))
-    } catch (err: any) {
-      toast(`${t('setting_netease_login_failed')}: ${err?.message ?? err}`)
-    } finally {
-      setLoggingIn(false)
-    }
-  }
-
-  return (
-    <View style={styles.cookieWrap}>
-      <SubTitle title={t('setting_netease_cookie_title')}>{null}</SubTitle>
-      <TextInput
-        value={text}
-        onChangeText={setText}
-        placeholder={t('setting_netease_cookie_input_ph')}
-        multiline
-        style={{ ...styles.cookieInput, borderColor: theme['c-border-background'], backgroundColor: theme['c-main-background'], color: theme['c-font'] }}
-      />
-      <View style={styles.btnRow}>
-        <Btn onPress={handleLogin} disabled={loggingIn || !text.trim()}>{loggingIn ? t('setting_netease_logging_in') : t('setting_netease_cookie_save')}</Btn>
-        <Btn onPress={() => { setText('') }}>{t('setting_netease_cookie_clear')}</Btn>
-      </View>
-      <Text size={12} color={theme['c-font-label']} style={styles.howto}>{t('setting_netease_cookie_howto')}</Text>
-    </View>
-  )
-}
-
 const AutoRefreshSection = () => {
   const theme = useTheme()
   const autoRefresh = useSettingValue('common.wy_auto_refresh')
@@ -436,14 +378,12 @@ const ScrobbleToggle = () => {
 
 export default memo(() => {
   const t = useI18n()
-  const [webLoginCookie, setWebLoginCookie] = useState('')
 
   return (
     <Section title={t('setting_netease')}>
       <SubTitle title={t('setting_netease_login_title')}>{null}</SubTitle>
-      <LoginStatus onWebLoginCookie={setWebLoginCookie} />
+      <LoginStatus />
       <Accounts />
-      <CookieInput presetCookie={webLoginCookie} />
       <AutoRefreshSection />
       <ScrobbleToggle />
     </Section>
@@ -499,19 +439,6 @@ const styles = createStyle({
     paddingHorizontal: 8,
     paddingVertical: 3,
     marginRight: 8,
-  },
-  cookieWrap: {
-    marginTop: 10,
-  },
-  cookieInput: {
-    borderWidth: BorderWidths.normal,
-    minHeight: 60,
-    borderRadius: 4,
-    paddingHorizontal: 10,
-    paddingTop: 8,
-    paddingBottom: 8,
-    textAlignVertical: 'top',
-    fontSize: 13,
   },
   howto: {
     marginTop: 6,

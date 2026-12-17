@@ -1,6 +1,7 @@
 package cn.toside.music.mobile.lyric.desktop;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
@@ -18,6 +19,10 @@ import android.view.WindowManager;
 
 public final class LrcWindow {
 
+    private static final String POSITION_PREFS = "desktop_lyric_position";
+    private static final String KEY_CENTER_X = "center_x_percent";
+    private static final String KEY_TOP_Y = "top_y_percent";
+
     public interface Listener {
         void onPositionChanged(double xPercent, double yPercent);
 
@@ -27,6 +32,7 @@ public final class LrcWindow {
     private final Context context;
     private final WindowManager windowManager;
     private final LrcView lyrics;
+    private final SharedPreferences positionPrefs;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Listener listener;
 
@@ -47,6 +53,7 @@ public final class LrcWindow {
     private int startY;
     private boolean dragging = false;
     private boolean longPressFired = false;
+    private boolean hasSavedPosition = false;
 
     private final Runnable longPressRunnable = new Runnable() {
         @Override
@@ -62,6 +69,16 @@ public final class LrcWindow {
         this.listener = listener;
         this.windowManager =
                 (WindowManager) this.context.getSystemService(Context.WINDOW_SERVICE);
+        this.positionPrefs = this.context.getSharedPreferences(
+                POSITION_PREFS, Context.MODE_PRIVATE);
+        float savedX = positionPrefs.getFloat(KEY_CENTER_X, Float.NaN);
+        float savedY = positionPrefs.getFloat(KEY_TOP_Y, Float.NaN);
+        if (!Float.isNaN(savedX) && !Float.isInfinite(savedX)
+                && !Float.isNaN(savedY) && !Float.isInfinite(savedY)) {
+            centerXPercent = savedX;
+            topYPercent = savedY;
+            hasSavedPosition = true;
+        }
         this.lyrics = new LrcView(this.context);
         this.lyrics.setOnTouchListener(touchListener);
     }
@@ -99,8 +116,12 @@ public final class LrcWindow {
             double topYPercent) {
         this.widthPercent = Math.max(20, Math.min(100, widthPercent));
         this.heightDp = Math.max(80, Math.min(800, heightDp));
-        this.centerXPercent = centerXPercent > 0d ? centerXPercent : 50d;
-        this.topYPercent = topYPercent > 0d ? topYPercent : 62d;
+        if (!hasSavedPosition) {
+            this.centerXPercent = centerXPercent > 0d ? centerXPercent : 50d;
+            this.topYPercent = topYPercent > 0d ? topYPercent : 62d;
+            hasSavedPosition = true;
+            persistPosition();
+        }
         if (!attached) return;
         updateScreenSize();
         applyGeometry();
@@ -117,6 +138,8 @@ public final class LrcWindow {
     public void setPosition(double centerXPercent, double topYPercent) {
         this.centerXPercent = centerXPercent > 0d ? centerXPercent : 50d;
         this.topYPercent = topYPercent > 0d ? topYPercent : 62d;
+        hasSavedPosition = true;
+        persistPosition();
         if (!attached) return;
         updateScreenSize();
         applyGeometry();
@@ -216,6 +239,7 @@ public final class LrcWindow {
         if (params == null || screenWidth <= 0 || screenHeight <= 0) return;
         computeGeometry();
         syncPositionConfig();
+        persistPosition();
         updateLayout();
     }
 
@@ -226,6 +250,13 @@ public final class LrcWindow {
         topYPercent = screenHeight <= 0
                 ? 62d
                 : params.y * 100d / screenHeight;
+    }
+
+    private void persistPosition() {
+        positionPrefs.edit()
+                .putFloat(KEY_CENTER_X, (float) centerXPercent)
+                .putFloat(KEY_TOP_Y, (float) topYPercent)
+                .commit();
     }
 
     private void updateLayout() {
@@ -275,6 +306,7 @@ public final class LrcWindow {
                     handler.removeCallbacks(longPressRunnable);
                     if (dragging) {
                         syncPositionConfig();
+                        persistPosition();
                         if (listener != null) {
                             listener.onPositionChanged(centerXPercent, topYPercent);
                         }
