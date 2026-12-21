@@ -8,10 +8,10 @@ import MusicListCover from '@/components/common/MusicListCover'
 import PlayingIcon from '@/components/common/PlayingIcon'
 import { useTheme } from '@/store/theme/hook'
 import { scaleSizeH } from '@/utils/pixelRatio'
-import { LIST_ITEM_HEIGHT, LIST_ITEM_HEIGHT_HORIZONTAL } from '@/config/constant'
+import { LIST_ITEM_HEIGHT_VERTICAL, LIST_ITEM_HEIGHT_HORIZONTAL } from '@/config/constant'
 import { createStyle, type RowInfo } from '@/utils/tools'
 
-const ITEM_HEIGHT_VERTICAL = scaleSizeH(LIST_ITEM_HEIGHT)
+const ITEM_HEIGHT_VERTICAL = scaleSizeH(LIST_ITEM_HEIGHT_VERTICAL)
 // 横屏行高：固定 40，配合两列布局显示更多歌曲
 const ITEM_HEIGHT_HORIZONTAL = scaleSizeH(LIST_ITEM_HEIGHT_HORIZONTAL)
 export const ITEM_HEIGHT = ITEM_HEIGHT_VERTICAL

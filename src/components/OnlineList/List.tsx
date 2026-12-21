@@ -4,7 +4,7 @@ import { FlatList, type FlatListProps, View } from 'react-native'
 // import { useMusicList } from '@/store/list/hook'
 import ListItem from './ListItem'
 import { createStyle, getRowInfo, type RowInfoType } from '@/utils/tools'
-import { LIST_ITEM_HEIGHT, LIST_ITEM_HEIGHT_HORIZONTAL } from '@/config/constant'
+import { LIST_ITEM_HEIGHT_VERTICAL, LIST_ITEM_HEIGHT_HORIZONTAL } from '@/config/constant'
 import { scaleSizeH } from '@/utils/pixelRatio'
 import type { Position } from './ListMenu'
 import type { SelectMode } from './MultipleModeBar'
@@ -236,11 +236,11 @@ const List = forwardRef<ListType, ListProps>(({
     />
   )
   const getkey: FlatListType['keyExtractor'] = item => item.id
-  // 行高随横竖屏切换（竖屏 48 / 横屏 40），必须和 ListItem 取同一个
+  // 行高随横竖屏切换（竖屏 56 / 横屏 40），必须和 ListItem 取同一个
   // rowInfo.isHorizontal，否则 getItemLayout 与 item 实际高度会不一致。
   const getItemHeight = () => rowInfo.isHorizontal
     ? scaleSizeH(LIST_ITEM_HEIGHT_HORIZONTAL)
-    : scaleSizeH(LIST_ITEM_HEIGHT)
+    : scaleSizeH(LIST_ITEM_HEIGHT_VERTICAL)
   const getItemLayout: FlatListType['getItemLayout'] = (data, index) => {
     const height = getItemHeight()
     return { length: height, offset: height * index, index }

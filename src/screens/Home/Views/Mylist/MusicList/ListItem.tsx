@@ -1,6 +1,6 @@
 import { memo, useRef } from 'react'
 import { View, TouchableOpacity } from 'react-native'
-import { LIST_ITEM_HEIGHT } from '@/config/constant'
+import { LIST_ITEM_HEIGHT, LIST_ITEM_HEIGHT_VERTICAL } from '@/config/constant'
 // import { BorderWidths } from '@/theme'
 import { Icon } from '@/components/common/Icon'
 import { createStyle, type RowInfo } from '@/utils/tools'
@@ -12,6 +12,7 @@ import MusicListCover from '@/components/common/MusicListCover'
 import PlayingIcon from '@/components/common/PlayingIcon'
 
 export const ITEM_HEIGHT = scaleSizeH(LIST_ITEM_HEIGHT)
+export const ITEM_HEIGHT_PORTRAIT = scaleSizeH(LIST_ITEM_HEIGHT_VERTICAL)
 
 
 export default memo(({ item, index, activeIndex, isSupported, onPress, onShowMenu, onLongPress, selectedList, rowInfo, isShowAlbumName, isShowInterval, isShowCover }: {
@@ -46,7 +47,7 @@ export default memo(({ item, index, activeIndex, isSupported, onPress, onShowMen
   const singer = `${item.singer}${isShowAlbumName && item.meta.albumName ? ` · ${item.meta.albumName}` : ''}`
 
   return (
-    <View style={{ ...styles.listItem, width: rowInfo.rowWidth, height: ITEM_HEIGHT, backgroundColor: isSelected ? theme['c-primary-background-hover'] : 'rgba(0,0,0,0)', opacity: isSupported ? 1 : 0.5 }}>
+    <View style={{ ...styles.listItem, width: rowInfo.rowWidth, height: rowInfo.isHorizontal ? ITEM_HEIGHT : ITEM_HEIGHT_PORTRAIT, backgroundColor: isSelected ? theme['c-primary-background-hover'] : 'rgba(0,0,0,0)', opacity: isSupported ? 1 : 0.5 }}>
       <TouchableOpacity style={styles.listItemLeft} onPress={() => { onPress(item, index) }} onLongPress={() => { onLongPress(item, index) }}>
         {
           active

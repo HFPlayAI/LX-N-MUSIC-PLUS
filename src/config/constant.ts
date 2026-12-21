@@ -1,6 +1,8 @@
 export const HEADER_HEIGHT = 42
-// 列表行高（竖屏，保持原值不动）
+// 通用列表行高（本地列表横屏等场景保持原值）
 export const LIST_ITEM_HEIGHT = 48
+// 竖屏歌曲列表行高（手机端适当加大歌曲间距）
+export const LIST_ITEM_HEIGHT_VERTICAL = 56
 // 横屏行高：固定 40（此前按竖屏 2/3 缩为 32 过挤，现固定 40）
 export const LIST_ITEM_HEIGHT_HORIZONTAL = 40
 export const LIST_SCROLL_POSITION_KEY = '__LIST_SCROLL_POSITION_KEY__'

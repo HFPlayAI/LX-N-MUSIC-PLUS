@@ -1,4 +1,4 @@
-import { memo, useState, useRef, useEffect } from 'react'
+import { memo, useState, useRef, useEffect, useCallback } from 'react'
 import { View, Image, Modal } from 'react-native'
 
 import Section from '../../components/Section'
@@ -33,12 +33,41 @@ import { BorderRadius, BorderWidths } from '@/theme'
 
 const AVATAR_SIZE = 42
 
+type WyWebLoginMode = 'mobile' | 'pc'
+
+const WY_WEB_LOGIN_ENVS = {
+  mobile: {
+    url: 'https://y.music.163.com/m/login',
+    userAgent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+  },
+  pc: {
+    url: 'https://music.163.com/#/login',
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36 Edg/108.0.1462.54',
+  },
+} as const
+
+const WY_COOKIE_URLS = ['https://music.163.com', 'https://www.music.163.com']
+
+const getAllLoginCookies = async() => {
+  const groups = await Promise.all(WY_COOKIE_URLS.map(async url => CookieManager.get(url, true)))
+  const merged: Record<string, { name: string, value: string }> = {}
+  for (const group of groups) {
+    for (const cookie of Object.values(group)) {
+      if (cookie?.name && cookie?.value && !merged[cookie.name]) {
+        merged[cookie.name] = { name: cookie.name, value: cookie.value }
+      }
+    }
+  }
+  return merged
+}
+
 const LoginStatus = () => {
   const t = useI18n()
   const theme = useTheme()
   const { wy_profile } = useWyUserState()
-  const [webVisible, setWebVisible] = useState(false)
+  const [webMode, setWebMode] = useState<WyWebLoginMode | null>(null)
   const [qrVisible, setQrVisible] = useState(false)
+  const closeWebLogin = useCallback(() => { setWebMode(null) }, [])
 
   // 扫码登录暂时隐藏（相关代码保留在 service.ts / git 历史，待修复白屏问题后恢复）
 
@@ -73,31 +102,36 @@ const LoginStatus = () => {
         <Text size={15} numberOfLines={1} style={styles.nickname}>{wy_profile?.nickname ?? ''}</Text>
       </View>
       <View style={styles.btnRow}>
-        <Btn onPress={() => { setWebVisible(true) }}>{t('setting_netease_weblogin')}</Btn>
+        <Btn onPress={() => { setWebMode('mobile') }}>{t('setting_netease_weblogin')}</Btn>
+        <Btn onPress={() => { setWebMode('pc') }}>{'PC网页登录（测试）'}</Btn>
         <Btn onPress={() => { setQrVisible(true) }}>{'扫码登录'}</Btn>
         <Btn onPress={handleRefresh} disabled={!wy_profile}>{t('setting_netease_refresh')}</Btn>
         <Btn onPress={handleLogout} disabled={!wy_profile}>{t('setting_netease_logout')}</Btn>
       </View>
 
-      <WyWebLoginModal visible={webVisible} onClose={() => { setWebVisible(false) }} />
+      <WyWebLoginModal visible={webMode != null} mode={webMode ?? 'mobile'} onClose={closeWebLogin} />
       <WyQrLoginModal visible={qrVisible} onClose={() => { setQrVisible(false) }} />
     </View>
   )
 }
 
 /**
- * 网页登录：内嵌 y.music.163.com/m/login 登录页，
- * 登录成功后从 WebView Cookie 存储中读取 MUSIC_U 完成登录。
+ * 网页登录：支持移动网页和 PC 桌面网页两种环境。
+ * PC 模式使用与 PC 版一致的桌面登录页、Windows UA 和独立登录 Cookie 会话，
+ * 登录成功后同时读取 music.163.com / www.music.163.com 的 Cookie。
  * didLoginRef 保证只回调一次，避免设置更新引发的重渲染导致重复登录/重复 toast。
  */
-const WyWebLoginModal = ({ visible, onClose }: {
+const WyWebLoginModal = ({ visible, mode, onClose }: {
   visible: boolean
+  mode: WyWebLoginMode
   onClose: () => void
 }) => {
   const t = useI18n()
   const theme = useTheme()
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const didLoginRef = useRef(false)
+  const [sessionReady, setSessionReady] = useState(false)
+  const loginEnv = WY_WEB_LOGIN_ENVS[mode]
 
   useEffect(() => {
     if (!visible) {
@@ -105,66 +139,110 @@ const WyWebLoginModal = ({ visible, onClose }: {
         clearInterval(pollRef.current)
         pollRef.current = null
       }
+      setSessionReady(false)
       return
     }
+    let cancelled = false
     didLoginRef.current = false
-    pollRef.current = setInterval(() => {
-      void (async() => {
+    setSessionReady(mode !== 'pc')
+    void (async() => {
+      if (mode === 'pc') {
         try {
-          if (didLoginRef.current) return
-          const cookies = await CookieManager.get('https://music.163.com', true)
-          const musicU = (cookies as Record<string, { name: string, value: string }>).MUSIC_U
-          if (musicU?.value) {
+          await CookieManager.clearAll(true)
+          await CookieManager.flush()
+        } catch (err) {
+          console.warn('清理PC登录WebView Cookie失败', err)
+        }
+      }
+      if (cancelled) return
+      setSessionReady(true)
+      pollRef.current = setInterval(() => {
+        void (async() => {
+          try {
+            if (didLoginRef.current) return
+            const cookies = await getAllLoginCookies()
+            if (!cookies.MUSIC_U?.value) return
             didLoginRef.current = true
+            const cookieStr = Object.values(cookies)
+              .filter(c => c?.name && c?.value)
+              .map(c => `${c.name}=${c.value}`)
+              .join('; ')
+            try {
+              await loginWithCookie(cookieStr)
+            } catch (err) {
+              didLoginRef.current = false
+              throw err
+            }
+            if (cancelled) return
             if (pollRef.current) {
               clearInterval(pollRef.current)
               pollRef.current = null
             }
-            const cookieStr = Object.values(cookies as Record<string, { name: string, value: string }>)
-              .filter(c => c?.name && c?.value)
-              .map(c => `${c.name}=${c.value}`)
-              .join('; ')
-            await loginWithCookie(cookieStr)
-            toast(t('setting_netease_login_success'))
+            console.log(mode === 'pc' ? '[wy] PC网页登录已读取桌面端Cookie' : '[wy] 移动网页登录成功')
+            toast(mode === 'pc' ? 'PC网页登录成功' : t('setting_netease_login_success'))
             onClose()
+          } catch (err) {
+            console.warn('读取WebView Cookie失败', err)
           }
-        } catch (err) {
-          console.warn('读取WebView Cookie失败', err)
-        }
-      })()
-    }, 1500)
+        })()
+      }, 1500)
+    })()
     return () => {
+      cancelled = true
       if (pollRef.current) {
         clearInterval(pollRef.current)
         pollRef.current = null
       }
     }
-  }, [visible])
+  }, [visible, mode, onClose, t])
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={{ ...styles.webContainer, backgroundColor: theme['c-main-background'] }}>
         <View style={{ ...styles.webHeader, borderBottomColor: theme['c-border-background'] }}>
-          <Text size={15}>{t('setting_netease_weblogin')}</Text>
+          <Text size={15}>{mode === 'pc' ? 'PC网页登录（桌面环境）' : t('setting_netease_weblogin')}</Text>
           <Btn onPress={onClose}>{t('setting_netease_qr_close')}</Btn>
         </View>
-        <WebView
-          source={{ uri: 'https://y.music.163.com/m/login' }}
-          style={styles.webView}
-          javaScriptEnabled
-          domStorageEnabled
-          thirdPartyCookiesEnabled
-          sharedCookiesEnabled
-          startInLoadingState
-          userAgent="Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
-          onError={() => {
-            toast('网页加载失败，建议改用「扫码登录」')
-          }}
-          onRenderProcessGone={() => {
-            toast('网页渲染异常，建议改用「扫码登录」')
-            onClose()
-          }}
-        />
+        {
+          mode === 'pc'
+            ? (
+              <Text size={11} color={theme['c-font-label']} style={styles.webTip}>
+                {'使用 PC 桌面登录页与 Windows UA，页面可缩放操作'}
+              </Text>
+              )
+            : null
+        }
+        {
+          sessionReady
+            ? (
+              <WebView
+                key={mode}
+                source={{ uri: loginEnv.url }}
+                style={styles.webView}
+                javaScriptEnabled
+                domStorageEnabled
+                thirdPartyCookiesEnabled
+                sharedCookiesEnabled
+                startInLoadingState
+                scalesPageToFit={mode === 'pc' ? true : undefined}
+                setBuiltInZoomControls={mode === 'pc' ? true : undefined}
+                setDisplayZoomControls={mode === 'pc' ? false : undefined}
+                userAgent={loginEnv.userAgent}
+                onError={() => {
+                  toast('网页加载失败，建议改用「扫码登录」')
+                }}
+                onRenderProcessGone={() => {
+                  toast('网页渲染异常，建议改用「扫码登录」')
+                  onClose()
+                }}
+              />
+              )
+            : (
+              <View style={styles.webLoading}>
+                <Text size={13} color={theme['c-font-label']}>{'正在准备桌面登录环境...'}</Text>
+              </View>
+              )
+        }
       </View>
     </Modal>
   )
@@ -458,6 +536,15 @@ const styles = createStyle({
   },
   webView: {
     flex: 1,
+  },
+  webTip: {
+    paddingHorizontal: 15,
+    paddingVertical: 6,
+  },
+  webLoading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   qrContent: {
     flex: 1,

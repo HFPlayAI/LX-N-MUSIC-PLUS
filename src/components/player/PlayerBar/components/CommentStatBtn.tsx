@@ -1,7 +1,8 @@
 import { memo, useCallback, useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import Btn from '@/screens/PlayDetail/Horizontal/MoreBtn/Btn'
+import Btn, { BTN_ICON_SIZE, BTN_WIDTH } from '@/screens/PlayDetail/Horizontal/MoreBtn/Btn'
+import { scaleSizeW } from '@/utils/pixelRatio'
 import Text from '@/components/common/Text'
 import { usePlayMusicInfo } from '@/store/player/hook'
 import playerState from '@/store/player/state'
@@ -18,6 +19,10 @@ const formatCount = (count: number | null) => {
   if (count < 100000) return '1W+'
   return '10W+'
 }
+
+const badgeEdgeGap = Math.max(0, (BTN_WIDTH - scaleSizeW(BTN_ICON_SIZE)) / 2)
+const badgeRight = Math.max(0, Math.round(badgeEdgeGap - scaleSizeW(5)))
+const badgeTop = Math.max(0, Math.round(badgeEdgeGap - scaleSizeW(1)))
 
 export default memo(({ isHome = false }: { isHome?: boolean }) => {
   const theme = useTheme()
@@ -79,8 +84,8 @@ const styles = StyleSheet.create({
   },
   badge: {
     position: 'absolute',
-    top: 4,
-    right: 0,
+    top: badgeTop,
+    right: badgeRight,
   },
   badgeText: {
     includeFontPadding: false,
